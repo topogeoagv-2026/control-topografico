@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -98,7 +98,7 @@ img.logo{max-height:56px;max-width:160px;border:1px solid var(--bd);border-radiu
    Datos: localStorage (respaldo JSON en pestaña Datos)
    ===================================================================== */
 const KEY='cto_app_v1';
-const TABS=[['proyecto','Proyecto'],['diseno','Diseño (Civil 3D)'],['elementos','Elementos'],['nivelacion','Nivelación'],['et','Estación total'],['control','Control'],['protocolos','Protocolos'],['datos','Datos']];
+const TABS=[['proyecto','Proyecto'],['diseno','Diseño (Civil 3D)'],['secciones','Secciones / replanteo'],['elementos','Elementos'],['nivelacion','Nivelación'],['et','Estación total'],['control','Control'],['protocolos','Protocolos'],['datos','Datos']];
 const TIPOS_DEF={
   PISTA:{nombre:'Pista / pavimento',modo:'rasante'},
   VEREDA:{nombre:'Vereda',modo:'rasante'},
@@ -137,7 +137,7 @@ function blank(){
   const tipos={};for(const k in TIPOS_DEF)tipos[k]={...TIPOS_DEF[k],tolV:'',tolH:'',tolPend:''};
   return{v:1,proyecto:{obra:'',cui:'',entidad:'',contratista:'',supervision:'',ubicacion:'',residente:'',topografo:'',supervisor:'',
     nivelMarca:'',nivelSerie:'',nivelCert:'',etMarca:'GeoMax Zipp20R',etSerie:'',etCert:'',logoEnt:'',logoCon:''},
-    config:{kCierre:12,limite:80},bms:[],ejes:[],estructuras:[],tuberias:[],cogo:[],tipos,elementos:[],nivelaciones:[],levantamientos:[],protocolos:[],seqProt:1,c3d:null};
+    config:{kCierre:12,limite:80},bms:[],ejes:[],estructuras:[],tuberias:[],cogo:[],corredores:[],tipos,elementos:[],nivelaciones:[],levantamientos:[],protocolos:[],seqProt:1,c3d:null};
 }
 function load(){
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v){const b=blank();for(const k in b)if(s[k]===undefined)s[k]=b[k];
@@ -334,7 +334,7 @@ function fuentesOf(elId){const f=[];
 function render(){
   MEMO={};
   $('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===TAB?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
-  const v={proyecto:vProyecto,diseno:vDiseno,elementos:vElementos,nivelacion:vNivelacion,et:vET,control:vControl,protocolos:vProtocolos,datos:vDatos}[TAB];
+  const v={proyecto:vProyecto,diseno:vDiseno,secciones:vSecciones,elementos:vElementos,nivelacion:vNivelacion,et:vET,control:vControl,protocolos:vProtocolos,datos:vDatos}[TAB];
   $('main').innerHTML=v();hdr();
 }
 function go(t){TAB=t;curNiv=null;curLev=null;render();scrollTo(0,0);}
@@ -385,8 +385,9 @@ function importC3D(text,fname){
     const ex=S.estructuras.find(s=>s.nombre===st.nombre&&s.red===st.red);if(ex)Object.assign(ex,st);else S.estructuras.push({id:uid(),...st});ns++;});
   if(o.tuberias)S.tuberias=o.tuberias;
   if(o.cogo)S.cogo=o.cogo.map(c=>({p:c[0],n:c[1],e:c[2],z:c[3],d:c[4]||''}));
+  let nsec=0;if(Array.isArray(o.corredores)){S.corredores=o.corredores.filter(c=>c.bl&&c.bl.some(b=>b.sec&&b.sec.length));S.corredores.forEach(c=>c.bl.forEach(b=>nsec+=(b.sec||[]).length));SEC.ref='';}
   S.c3d={archivo:fname,dibujo:o.dibujo||'',fecha:o.fecha||'',importado:new Date().toLocaleString()};
-  save();render();toast(`Importado: ${ne} ejes, ${ns} estructuras, ${(o.tuberias||[]).length} tuberías, ${(o.cogo||[]).length} puntos COGO`);
+  save();render();toast(`Importado: ${ne} ejes, ${ns} estructuras, ${(o.tuberias||[]).length} tuberías, ${(o.cogo||[]).length} puntos COGO`+(nsec?`, ${S.corredores.length} corredores (${nsec} secciones)`:''));
 }
 let CALC={ref:''};
 function vDiseno(){
@@ -410,6 +411,8 @@ function vDiseno(){
   <div class="card"><div class="row"><h2 class="sp">Estructuras (cajas / buzones)</h2>${S.estructuras.length?`<button class="btn" onclick="estrAElementos()">Crear elementos desde estructuras</button> <button class="btn dan sm" onclick="confirmar('¿Borrar todas las estructuras importadas?',()=>{S.estructuras=[];save();render();})">Borrar</button>`:''}</div>
     <div class="tw"><table class="t"><tr><th>Nombre</th><th>Red</th><th>Familia</th><th class="n">Norte</th><th class="n">Este</th><th class="n">Cota tapa</th><th class="n">Cota fondo</th><th class="n">Prof.</th></tr>${st||'<tr><td colspan="8" class="muted">Sin estructuras.</td></tr>'}</table></div></div>
   ${S.tuberias.length?`<div class="card"><h2>Tuberías</h2><div class="tw"><table class="t"><tr><th>Nombre</th><th>Red</th><th>Desde</th><th>Hasta</th><th class="n">Long. (m)</th><th class="n">Pend. (%)</th><th class="n">Ø int (m)</th><th class="n">Fondo ini.</th><th class="n">Fondo fin.</th></tr>${tb}</table></div></div>`:''}
+  ${(S.corredores||[]).length?`<div class="card"><div class="row"><h2 class="sp">Corredores</h2><button class="btn" onclick="go('secciones')">Ver secciones</button> <button class="btn dan sm" onclick="confirmar('¿Borrar los corredores importados?',()=>{S.corredores=[];save();render();})">Borrar</button></div>
+    <div class="tw"><table class="t"><tr><th>Corredor</th><th>Eje / baseline</th><th>Perfil</th><th>Ensamblajes</th><th>Progresivas</th><th class="n">Secciones</th></tr>${S.corredores.map(c=>c.bl.map(b=>`<tr><td><b>${esc(c.nombre)}</b></td><td>${esc(b.eje||b.nombre)}</td><td>${esc(b.perfil)}</td><td>${esc([...new Set((b.regiones||[]).map(r=>r.ensamblaje))].join(', '))}</td><td>${b.sec.length?fmtProg(b.sec[0].s)+' – '+fmtProg(b.sec[b.sec.length-1].s):''}</td><td class="n">${b.sec.length}</td></tr>`).join('')).join('')}</table></div></div>`:''}
   ${S.cogo.length?`<div class="card"><h2>Puntos COGO importados</h2><p class="muted">${S.cogo.length} puntos. Se usan para cargar puntos de diseño a elementos cuya descripción empiece con el código del elemento (ej. <code>GRA-01.P3</code>).</p></div>`:''}`;
 }
 function calcRun(){const ref=$('#cRef').value;if(!ref){$('#cOut').textContent='No hay ejes.';return;}CALC.ref=ref;
@@ -442,6 +445,163 @@ function estrAElementos(){let n=0;
 
 /* ---------------- ELEMENTOS ---------------- */
 let elFiltro='';
+/* ---------------- SECCIONES DEL CORREDOR / REPLANTEO ---------------- */
+let SEC={ref:'',s:null,exag:5,etq:true,soloCod:true,sel:-1,med:null,campo:{}};
+const SH_COL={pave:'#6d6f72',asphalt:'#6d6f72',base:'#c9a46a',subbase:'#e6d3a3',curb:'#b9c0c6',sidewalk:'#d3d9dd',concrete:'#c4cacf',gravel:'#d9c08f'};
+function hashCol(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return`hsl(${h%360},45%,78%)`;}
+function shCol(c){const k=String(c||'').toLowerCase().split(',')[0];return SH_COL[k]||hashCol(k);}
+const hasCode=(c,k)=>String(c||'').toLowerCase().split(',').includes(k.toLowerCase());
+function parseProg(t){t=String(t??'').trim();const m=t.match(/^(-?)(\d+)\+(\d+(?:[.,]\d+)?)$/);if(m){const v=+m[2]*1000+num(m[3]);return m[1]?-v:v;}return num(t);}
+function corrRefs(){const r=[];(S.corredores||[]).forEach((c,ci)=>c.bl.forEach((b,bi)=>{if(b.sec&&b.sec.length)r.push([ci+'|'+bi,c.nombre+(c.bl.length>1?' — '+b.nombre:'')+(b.eje?` (eje ${b.eje})`:'')]);}));return r;}
+function blOf(ref){if(!ref)return null;const[ci,bi]=ref.split('|').map(Number);const c=(S.corredores||[])[ci];return c&&c.bl[bi]?{c,b:c.bl[bi]}:null;}
+function ejeOfBl(b){return S.ejes.find(e=>e.nombre===b.eje)||null;}
+// origen y azimut sobre el eje importado (más preciso en curvas que interpolar entre secciones)
+function ejePoint(eje,s){const P=eje&&eje.pts;if(!P||P.length<2||s<P[0].s-0.01||s>P[P.length-1].s+0.01)return null;
+  let i=0;while(i<P.length-2&&P[i+1].s<s)i++;const a=P[i],b=P[i+1],t=b.s>a.s?(s-a.s)/(b.s-a.s):0;
+  return{n:a.n+(b.n-a.n)*t,e:a.e+(b.e-a.e)*t,az:(Math.atan2(b.e-a.e,b.n-a.n)*180/Math.PI+360)%360};}
+function interpTer(ta,tb,t){if(!ta||!tb||!ta.length)return ta||[];if(ta.length===tb.length&&ta.every((q,i)=>Math.abs(q[0]-tb[i][0])<1e-3))return ta.map((q,i)=>[q[0],q[1]+(tb[i][1]-q[1])*t]);return t<0.5?ta:tb;}
+function secAt(b,s){
+  const A=b.sec;if(!A.length||s==null)return null;
+  if(s<A[0].s-0.01||s>A[A.length-1].s+0.01)return{err:`La progresiva está fuera del corredor (${fmtProg(A[0].s)} – ${fmtProg(A[A.length-1].s)}).`};
+  let lo=0,hi=A.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(A[m].s<=s)lo=m;else hi=m;}
+  const a=A[lo],c=A[hi];
+  if(Math.abs(a.s-s)<0.005)return{sec:a,tipo:'exacta'};
+  if(Math.abs(c.s-s)<0.005)return{sec:c,tipo:'exacta'};
+  const same=a.p.length===c.p.length&&a.p.every((q,i)=>q[2]===c.p[i][2])&&a.l.length===c.l.length&&a.l.every((q,i)=>q.join()===c.l[i].join());
+  if(!same){const nb=Math.abs(a.s-s)<=Math.abs(c.s-s)?a:c;return{sec:nb,tipo:'cercana',a,c};}
+  const t=(s-a.s)/(c.s-a.s),L=(x,y)=>x+(y-x)*t,daz=((c.az-a.az+540)%360)-180;
+  const ej=ejeOfBl(b),ep=ejePoint(ej,s);let z0=a.z0!=null&&c.z0!=null?L(a.z0,c.z0):null;
+  if(ej&&b.perfil){const zp=zPerfil(ej,b.perfil,s);if(zp!=null)z0=zp;}
+  return{sec:{s,n:ep?ep.n:L(a.n,c.n),e:ep?ep.e:L(a.e,c.e),az:ep?ep.az:(a.az+daz*t+360)%360,z0,
+    p:a.p.map((q,i)=>[L(q[0],c.p[i][0]),L(q[1],c.p[i][1]),q[2]]),l:a.l,sh:a.sh,t:interpTer(a.t,c.t,t)},tipo:'interpolada',a,c};
+}
+function secNE(sec,off){const r=sec.az*Math.PI/180;return{e:sec.e+off*Math.cos(r),n:sec.n-off*Math.sin(r)};}
+function terAt(sec,off){const T=sec.t||[];for(let i=0;i<T.length-1;i++){const a=T[i],b=T[i+1];if(off>=a[0]-1e-6&&off<=b[0]+1e-6)return b[0]===a[0]?a[1]:a[1]+(b[1]-a[1])*(off-a[0])/(b[0]-a[0]);}return null;}
+// cota de diseño en un offset: links con código Top (si existen), si no la envolvente superior
+function zDisAt(b,sec,off){const top=b.cl.map((c,i)=>hasCode(c,'top')?i:-1).filter(i=>i>=0);let best=null;
+  sec.l.forEach(l=>{if(top.length&&!top.includes(l[0]))return;for(let k=1;k<l.length-1;k++){const p=sec.p[l[k]],q=sec.p[l[k+1]];if(!p||!q)continue;
+    const lo=Math.min(p[0],q[0]),hi=Math.max(p[0],q[0]);if(off<lo-1e-6||off>hi+1e-6||hi-lo<1e-6)continue;
+    const z=p[1]+(q[1]-p[1])*(off-p[0])/(q[0]-p[0]);if(best==null||z>best)best=z;}});return best;}
+function regionAt(b,s){return(b.regiones||[]).find(r=>s>=r.sIni-0.01&&s<=r.sFin+0.01);}
+function linkRows(b,sec){const out=[];sec.l.forEach(l=>{const code=b.cl[l[0]]||'';for(let k=1;k<l.length-1;k++){const p=sec.p[l[k]],q=sec.p[l[k+1]];if(!p||!q)continue;
+  const[a,c]=p[0]<=q[0]?[p,q]:[q,p];const dx=c[0]-a[0],dzv=c[1]-a[1];const pend=Math.abs(dx)>1e-6?dzv/dx*100:null,mid=(a[0]+c[0])/2;out.push({code,a,c,dx,dz:dzv,pend:pend==null?null:(mid<0?-pend:pend)});}});return out;}
+function talud(r){return Math.abs(r.dz)<1e-6?'':(Math.abs(r.dx/r.dz)).toFixed(2)+'H:1V';}
+function niceStep(range,target){const raw=range/target,p=Math.pow(10,Math.floor(Math.log10(raw)));for(const m of[1,2,2.5,5,10])if(m*p>=raw)return m*p;return 10*p;}
+function secSvg(b,sec){
+  const P=sec.p;if(!P.length)return'';
+  let x0=Math.min(...P.map(p=>p[0])),x1=Math.max(...P.map(p=>p[0]));const mg=Math.max(1,(x1-x0)*0.08);x0-=mg;x1+=mg;
+  const T=(sec.t||[]).filter(q=>q[0]>=x0&&q[0]<=x1);
+  const zs=[...P.map(p=>p[1]),...T.map(q=>q[1])];if(sec.z0!=null)zs.push(sec.z0);if(SEC.med&&SEC.med.ok)zs.push(SEC.med.z);
+  let z0=Math.min(...zs),z1=Math.max(...zs);const zm=Math.max(0.15,(z1-z0)*0.15);z0-=zm;z1+=zm;
+  const W=1000,ml=70,mr=16,mt=22,mb=40,sx=(W-ml-mr)/(x1-x0);let ex=SEC.exag,sz=sx*ex;let H=(z1-z0)*sz+mt+mb;
+  if(H>720){sz=(720-mt-mb)/(z1-z0);ex=sz/sx;H=720;} if(H<240){const c=(z0+z1)/2,need=(240-mt-mb)/sz/2;z0=c-need;z1=c+need;H=240;}
+  const X=x=>ml+(x-x0)*sx,Y=z=>mt+(z1-z)*sz;
+  const gx=niceStep(x1-x0,10),gz=niceStep(z1-z0,6);let g='';
+  for(let x=Math.ceil(x0/gx)*gx;x<=x1+1e-9;x+=gx)g+=`<line x1="${X(x)}" x2="${X(x)}" y1="${mt}" y2="${H-mb}" stroke="#e3e9ec"/><text x="${X(x)}" y="${H-mb+16}" font-size="12" text-anchor="middle" fill="#62737b">${+x.toFixed(2)}</text>`;
+  for(let z=Math.ceil(z0/gz)*gz;z<=z1+1e-9;z+=gz)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(z)}" y2="${Y(z)}" stroke="#e3e9ec"/><text x="${ml-6}" y="${Y(z)+4}" font-size="12" text-anchor="end" fill="#62737b">${z.toFixed(gz<0.1?2:gz<1?2:1)}</text>`;
+  g+=`<text x="${(ml+W-mr)/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="#62737b">Offset (m) — izquierda (−) · derecha (+)</text>`;
+  let sh=(sec.sh||[]).map(s=>`<polygon points="${s.slice(1).map(i=>P[i]?X(P[i][0])+','+Y(P[i][1]):'').join(' ')}" fill="${shCol(b.cs[s[0]])}" fill-opacity=".85" stroke="none"/>`).join('');
+  let ln='';linkRows(b,sec).forEach(r=>{const top=hasCode(r.code,'top'),dat=hasCode(r.code,'datum');
+    ln+=`<line x1="${X(r.a[0])}" y1="${Y(r.a[1])}" x2="${X(r.c[0])}" y2="${Y(r.c[1])}" stroke="${top?'#0f3d4c':dat?'#8a5a2b':'#8a969c'}" stroke-width="${top?2.4:1.1}" ${dat?'stroke-dasharray="6 4"':''}/>`;
+    if(SEC.etq&&top&&r.pend!=null&&Math.abs(X(r.c[0])-X(r.a[0]))>46){const mx=(X(r.a[0])+X(r.c[0]))/2,my=(Y(r.a[1])+Y(r.c[1]))/2-7;
+      const tx=Math.abs(r.pend)>25?talud(r):(r.pend>0?'+':'')+r.pend.toFixed(2)+'%';ln+=`<text x="${mx}" y="${my}" font-size="12" text-anchor="middle" fill="#16637a" font-weight="600">${tx}</text>`;}});
+  const ter=T.length>1?`<polyline points="${T.map(q=>X(q[0])+','+Y(q[1])).join(' ')}" fill="none" stroke="#2e7d32" stroke-width="1.6"/>`:'';
+  const cl=`<line x1="${X(0)}" x2="${X(0)}" y1="${mt}" y2="${H-mb}" stroke="#c62828" stroke-dasharray="8 5" stroke-width="1"/>${sec.z0!=null?`<text x="${X(0)+5}" y="${mt+12}" font-size="12" fill="#c62828">Eje · rasante ${f3(sec.z0)}</text>`:''}`;
+  let pts='';const placed=[];const free=(x,y)=>{if(placed.some(q=>Math.abs(q[0]-x)<58&&Math.abs(q[1]-y)<13))return false;placed.push([x,y]);return true;};P.forEach((p,i)=>{const c=b.cp[p[2]];if(SEC.soloCod&&c==null&&i!==SEC.sel)return;const on=i===SEC.sel;
+    pts+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${on?7:c!=null?4.5:3}" fill="${on?'#f2a516':c!=null?'#fff':'#bbb'}" stroke="#0f3d4c" stroke-width="1.4" style="cursor:pointer" onclick="secSel(${i})"><title>${esc(c||'(sin código)')} · off ${f3(p[0])} · z ${f3(p[1])}</title></circle>`;
+    const ly=Y(p[1])+(i%2?18:-10);if(SEC.etq&&c!=null&&(i===SEC.sel||free(X(p[0]),ly)))pts+=`<text x="${X(p[0])}" y="${ly}" font-size="11" text-anchor="middle" fill="#1d2a30">${esc(c.split(',')[0])}</text>`;});
+  let med='';if(SEC.med&&SEC.med.ok&&SEC.med.off>=x0&&SEC.med.off<=x1){const mx=X(SEC.med.off),my=Y(SEC.med.z);
+    med=`<path d="M${mx-7} ${my-7}L${mx+7} ${my+7}M${mx-7} ${my+7}L${mx+7} ${my-7}" stroke="#c62828" stroke-width="2.6"/><text x="${mx+10}" y="${my-8}" font-size="12" fill="#c62828" font-weight="600">Medido${SEC.med.dzv!=null?' '+(SEC.med.dzv>0?'+':'')+(SEC.med.dzv*100).toFixed(1)+' cm':''}</text>`;}
+  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#fff;border:1px solid #e3e9ec;border-radius:8px" xmlns="http://www.w3.org/2000/svg">${g}${sh}${ter}${ln}${cl}${pts}${med}
+    <text x="${W-mr}" y="${mt-6}" font-size="12" text-anchor="end" fill="#62737b">Exageración vertical ${ex.toFixed(ex<2?1:0)}×</text></svg>`;
+}
+function secStations(b){return b.sec.map(x=>x.s);}
+function secStep(d){const r=blOf(SEC.ref);if(!r)return;const st=secStations(r.b);let s=SEC.s??st[0];
+  let i=d>0?st.findIndex(x=>x>s+0.004):(()=>{let k=-1;st.forEach((x,j)=>{if(x<s-0.004)k=j;});return k;})();
+  if(i<0)i=d>0?st.length-1:0;SEC.s=st[i];SEC.sel=-1;render();}
+function secSet(k,v){SEC[k]=v;if(k==='ref'){SEC.s=null;SEC.sel=-1;SEC.med=null;}render();}
+function secSel(i){SEC.sel=SEC.sel===i?-1:i;render();}
+function secCampo(key,v){if(v===''||num(v)==null)delete SEC.campo[key];else SEC.campo[key]=num(v);render();}
+function secUbicar(){const r=blOf(SEC.ref);if(!r)return;const n=num($('#uN').value),e=num($('#uE').value),z=num($('#uZ').value);
+  if(n==null||e==null){toast('Ingrese Norte y Este');return;}
+  const ej=ejeOfBl(r.b),geo=ej&&ej.pts.length>1?ej:{pts:r.b.sec.map(x=>({s:x.s,n:x.n,e:x.e}))};const so=stationOffset(geo,n,e);
+  if(!so){toast('No se pudo ubicar el punto');return;}SEC.s=so.s;SEC.sel=-1;
+  const q=secAt(r.b,so.s);let zd=null;if(q&&q.sec)zd=zDisAt(r.b,q.sec,so.off);
+  SEC.med={n,e,z,off:so.off,s:so.s,out:so.out,ok:z!=null,zd,dzv:z!=null&&zd!=null?z-zd:null};render();}
+function vSecciones(){
+  const refs=corrRefs();
+  if(!refs.length)return`<div class="card"><h2>Secciones del corredor</h2><p>No hay corredores importados.</p><ol class="steps">
+    <li>En Civil 3D ejecute <code>CTO_EXPORTAR</code> y responda <b>Si</b> a <i>¿Exportar secciones de los corredores?</i></li>
+    <li>Elija el intervalo de secciones (0 = todas las del corredor) y la superficie de terreno natural.</li>
+    <li>Importe el <code>.json</code> en la pestaña <b>Diseño (Civil 3D)</b>.</li></ol>
+    <p class="muted">Para probar: importe <code>ejemplos/diseno_ejemplo_CTO.json</code>.</p></div>`;
+  if(!blOf(SEC.ref))SEC.ref=refs[0][0];
+  const{c,b}=blOf(SEC.ref);if(SEC.s==null)SEC.s=b.sec[0].s;
+  const q=secAt(b,SEC.s);
+  const ctrl=`<div class="card"><h2>Secciones del corredor</h2><div class="grid">
+    <label class="f">Corredor<select onchange="secSet('ref',this.value)">${refs.map(([v,l])=>`<option value="${v}" ${v===SEC.ref?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+    <label class="f">Progresiva (m o 0+120.50)<div class="row" style="flex-wrap:nowrap"><button class="btn sec sm" onclick="secStep(-1)" title="Sección anterior">◀</button><input inputmode="decimal" value="${fmtProg(SEC.s)}" onchange="const v=parseProg(this.value);if(v==null)toast('Progresiva no válida');else{SEC.s=v;SEC.sel=-1;SEC.med=null;render();}"><button class="btn sec sm" onclick="secStep(1)" title="Sección siguiente">▶</button></div></label>
+    <label class="f">Exageración vertical<select onchange="secSet('exag',+this.value)">${[1,2,5,10,20].map(x=>`<option ${x===SEC.exag?'selected':''} value="${x}">${x}×</option>`).join('')}</select></label>
+    <div class="checks" style="align-self:end;padding-bottom:10px"><label><input type="checkbox" ${SEC.etq?'checked':''} onchange="secSet('etq',this.checked)">Etiquetas</label><label><input type="checkbox" ${SEC.soloCod?'checked':''} onchange="secSet('soloCod',this.checked)">Sólo puntos con código</label></div></div>
+    <h3>Ubicar un punto medido (replanteo / control)</h3><div class="grid">
+    <label class="f">Norte<input id="uN" inputmode="decimal" value="${SEC.med?SEC.med.n:''}"></label><label class="f">Este<input id="uE" inputmode="decimal" value="${SEC.med?SEC.med.e:''}"></label><label class="f">Cota medida (opcional)<input id="uZ" inputmode="decimal" value="${SEC.med&&SEC.med.z!=null?SEC.med.z:''}"></label>
+    <div class="row" style="align-self:end"><button class="btn" onclick="secUbicar()">Ubicar</button>${SEC.med?`<button class="btn sec" onclick="SEC.med=null;render()">Limpiar</button>`:''}</div></div>
+    ${SEC.med?`<div class="alert ${SEC.med.dzv!=null&&Math.abs(SEC.med.dzv)<=0.01?'ok':''}">Punto en prog <b>${fmtProg(SEC.med.s)}</b>, offset <b>${f3(SEC.med.off)}</b> m (${SEC.med.off>=0?'derecha':'izquierda'})${SEC.med.out?' — <b>fuera del tramo del eje</b>':''}.
+      ${SEC.med.zd!=null?` Cota de diseño en ese offset <b>${f3(SEC.med.zd)}</b>.`:' Fuera del ancho de la sección.'}
+      ${SEC.med.dzv!=null?` Diferencia <b>${(SEC.med.dzv>0?'+':'')+(SEC.med.dzv*100).toFixed(1)} cm</b>: ${SEC.med.dzv>0?'<b>cortar / rebajar</b>':'<b>rellenar / subir</b>'} ${Math.abs(SEC.med.dzv*100).toFixed(1)} cm.`:''}</div>`:''}
+    <div class="row" style="margin-top:6px"><button class="btn sec" onclick="secCsv()">CSV de esta sección</button><button class="btn sec" onclick="secRango()">Puntos de replanteo para la estación total</button><button class="btn sec" onclick="secPrint()">Imprimir / PDF</button></div></div>`;
+  if(!q||q.err)return ctrl+`<div class="card"><div class="alert bad">${esc(q?q.err:'Sin secciones')}</div></div>`;
+  const sec=q.sec,rg=regionAt(b,sec.s),LR=linkRows(b,sec);
+  const topL=LR.filter(r=>hasCode(r.code,'top'));
+  const izq=topL.filter(r=>r.c[0]<=0.001).sort((x,y)=>y.c[0]-x.c[0])[0],der=topL.filter(r=>r.a[0]>=-0.001).sort((x,y)=>x.a[0]-y.a[0])[0];
+  const tz0=terAt(sec,0);const anchoP=topL.length?Math.max(...topL.map(r=>r.c[0]))-Math.min(...topL.map(r=>r.a[0])):null;
+  const nota=q.tipo==='interpolada'?`Sección interpolada entre ${fmtProg(q.a.s)} y ${fmtProg(q.c.s)}.`:q.tipo==='cercana'?`<b>Atención:</b> entre ${fmtProg(q.a.s)} y ${fmtProg(q.c.s)} cambia la sección; se muestra la más cercana (${fmtProg(sec.s)}).`:'Sección exacta del corredor.';
+  const kp=`<div class="kpi"><div>Progresiva<b>${fmtProg(SEC.s)}</b></div><div>Cota rasante (eje)<b>${f3(sec.z0)}</b></div>
+    ${izq?`<div>Pendiente izquierda<b>${izq.pend.toFixed(2)} %</b></div>`:''}${der?`<div>Pendiente derecha<b>${der.pend.toFixed(2)} %</b></div>`:''}
+    ${anchoP!=null?`<div>Ancho total (Top)<b>${anchoP.toFixed(2)} m</b></div>`:''}
+    ${tz0!=null&&sec.z0!=null?`<div>Terreno en el eje<b>${f3(tz0)}</b>${sec.z0-tz0>=0?'Relleno':'Corte'} ${Math.abs(sec.z0-tz0).toFixed(2)} m</div>`:''}
+    ${rg?`<div>Ensamblaje<b style="font-size:15px">${esc(rg.ensamblaje||rg.nombre)}</b></div>`:''}</div>`;
+  const key=i=>`${SEC.ref}|${sec.s.toFixed(3)}|${i}`;
+  const rows=sec.p.map((p,i)=>({p,i,c:b.cp[p[2]]})).filter(r=>!SEC.soloCod||r.c!=null||r.i===SEC.sel).sort((x,y)=>x.p[0]-y.p[0]).map(({p,i,c})=>{
+    const ne=secNE(sec,p[0]),cv=SEC.campo[key(i)],d=cv!=null?cv-p[1]:null;
+    return`<tr style="${i===SEC.sel?'background:#fff3d6':''}" onclick="if(event.target.tagName!=='INPUT')secSel(${i})"><td>${esc(c||'—')}</td><td class="n">${f3(p[0])}</td><td>${Math.abs(p[0])<0.001?'Eje':p[0]<0?'Izq.':'Der.'}</td><td class="n"><b>${f3(p[1])}</b></td><td class="n">${sec.z0!=null?f3(p[1]-sec.z0):''}</td><td class="n">${f3(ne.n)}</td><td class="n">${f3(ne.e)}</td>
+      <td><input class="w9" inputmode="decimal" value="${cv??''}" onchange="secCampo('${key(i)}',this.value)"></td><td class="n">${d!=null?`<span class="${d>0?'pos':'neg'}">${(d>0?'+':'')+(d*100).toFixed(1)}</span>`:''}</td><td>${d==null?'':Math.abs(d)<0.0005?'OK':d>0?'Cortar '+(d*100).toFixed(1)+' cm':'Rellenar '+(-d*100).toFixed(1)+' cm'}</td></tr>`;}).join('');
+  const lk=LR.filter(r=>r.code).sort((x,y)=>x.a[0]-y.a[0]).map(r=>`<tr><td>${esc(r.code)}</td><td class="n">${f3(r.a[0])}</td><td class="n">${f3(r.c[0])}</td><td class="n">${f3(r.dx)}</td><td class="n">${f3(r.dz)}</td><td class="n">${r.pend==null?'vertical':(r.pend>0?'+':'')+r.pend.toFixed(2)+' %'+(Math.abs(r.pend)>25?' · '+talud(r):'')}</td></tr>`).join('');
+  return ctrl+`<div class="card"><div class="row"><h2 class="sp">${esc(c.nombre)} — ${fmtProg(SEC.s)}</h2><span class="muted">${nota}</span></div>${kp}
+    <div id="secDraw">${secSvg(b,sec)}</div>
+    <p class="muted">Toque un punto en el dibujo o en la tabla para resaltarlo. Pendientes medidas desde el eje hacia afuera: negativa baja, positiva sube. Taludes como H:V. ${(sec.t||[]).length?'Línea verde: terreno natural ('+esc(c.terreno||'')+').':''}</p></div>
+  <div class="card"><h2>Puntos de la sección</h2><div class="tw"><table class="t"><tr><th>Código</th><th class="n">Offset (m)</th><th>Lado</th><th class="n">Cota diseño</th><th class="n">Desnivel vs eje (m)</th><th class="n">Norte</th><th class="n">Este</th><th>Cota campo</th><th class="n">Δ (cm)</th><th>Acción</th></tr>${rows}</table></div>
+    <p class="muted">Escriba la cota medida en <b>Cota campo</b> para ver cuánto cortar o rellenar en cada punto (no se guarda).</p></div>
+  <div class="card"><h2>Tramos (links) y pendientes</h2><div class="tw"><table class="t"><tr><th>Código</th><th class="n">Desde off.</th><th class="n">Hasta off.</th><th class="n">Ancho (m)</th><th class="n">Δ cota (m)</th><th class="n">Pendiente (del eje hacia afuera)</th></tr>${lk||'<tr><td colspan="6" class="muted">Sin links con código.</td></tr>'}</table></div></div>`;
+}
+function secCur(){const r=blOf(SEC.ref);if(!r)return null;const q=secAt(r.b,SEC.s);return q&&q.sec?{...r,sec:q.sec}:null;}
+function secCsv(){const x=secCur();if(!x){toast('Sin sección');return;}const{b,c,sec}=x;
+  const rows=[['Corredor','Progresiva','Codigo','Offset','Cota diseno','Desnivel vs eje','Norte','Este']];
+  sec.p.map(p=>({p,cd:b.cp[p[2]]})).sort((u,v)=>u.p[0]-v.p[0]).forEach(({p,cd})=>{const ne=secNE(sec,p[0]);rows.push([c.nombre,fmtProg(SEC.s),cd||'',f3(p[0]),f3(p[1]),sec.z0!=null?f3(p[1]-sec.z0):'',f3(ne.n),f3(ne.e)]);});
+  download(`Seccion_${c.nombre}_${fmtProg(SEC.s)}.csv`,csv(rows));}
+function secRango(){const r=blOf(SEC.ref);if(!r)return;const b=r.b,st=secStations(b);
+  const codes=[...new Set(b.cp.map(c=>c.split(',')[0]))];
+  formModal('Puntos de replanteo para la estación total',[
+    {k:'s1',label:'Desde progresiva',def:fmtProg(st[0])},{k:'s2',label:'Hasta progresiva',def:fmtProg(st[st.length-1])},
+    {k:'paso',label:'Cada (m) — vacío = secciones del corredor',type:'num',ph:'20'},{k:'p0',label:'Número inicial de punto',type:'num',def:'5000'},
+    {k:'codes',label:'Puntos a replantear (códigos)',type:'checks',opts:codes.map(c=>[c,c]),def:codes.filter(c=>/etw|crown|curb|daylight|eje|borde/i.test(c)&&!/sub|datum/i.test(c)).join(',')||codes.join(',')}],{},o=>{
+    const s1=parseProg(o.s1),s2=parseProg(o.s2),paso=num(o.paso),sel=String(o.codes||'').split(',').filter(Boolean);
+    if(s1==null||s2==null||!sel.length){toast('Complete el rango y elija al menos un código');return false;}
+    let lista=[];if(paso>0){for(let s=Math.ceil(s1/paso)*paso;s<=s2+1e-6;s+=paso)lista.push(s);}else lista=st.filter(s=>s>=s1-1e-6&&s<=s2+1e-6);
+    let n=num(o.p0)||5000;const rows=[];
+    lista.forEach(s=>{const q=secAt(b,s);if(!q||!q.sec)return;q.sec.p.forEach(p=>{const cd=b.cp[p[2]];if(cd==null||!sel.includes(cd.split(',')[0]))return;
+      const ne=secNE(q.sec,p[0]);rows.push([n++,f3(ne.n),f3(ne.e),f3(p[1]),`${cd.split(',')[0]}_${fmtProg(s).replace('+','+')}${p[0]<0?'_I':p[0]>0?'_D':''}`]);});});
+    if(!rows.length){toast('No hay puntos en ese rango');return false;}
+    download(`Replanteo_${r.c.nombre}_${fmtProg(s1)}_${fmtProg(s2)}.csv`,rows.map(x=>x.join(',')).join('\r\n'));
+    toast(`${rows.length} puntos exportados (P,N,E,Z,Código)`);},
+    '<p class="muted">Genera un archivo <b>P,N,E,Z,Código</b> para cargar en la GeoMax Zipp20R (importar coordenadas ASCII) y replantear desde la estación.</p>');}
+function secPrint(){const x=secCur();if(!x){toast('Sin sección');return;}const P=S.proyecto;
+  const tb=$('main').querySelectorAll('.card table');
+  $('#printArea').innerHTML=`<div class="pr"><table><tr><td class="pt" colspan="2">SECCIÓN TRANSVERSAL DE DISEÑO — ${esc(x.c.nombre)} — PROG ${fmtProg(SEC.s)}</td></tr>
+    <tr><td class="lb">Obra</td><td>${esc(P.obra)}</td></tr><tr><td class="lb">Eje / perfil</td><td>${esc(x.b.eje)} / ${esc(x.b.perfil)} · Cota rasante ${f3(x.sec.z0)}</td></tr></table>
+    ${$('#secDraw').innerHTML}<div class="sec">PUNTOS</div>${tb[0]?tb[0].outerHTML.replace(/<input[^>]*value="([^"]*)"[^>]*>/g,'$1'):''}<div class="sec">TRAMOS Y PENDIENTES</div>${tb[1]?tb[1].outerHTML:''}</div>`;
+  const t=document.title;document.title=`Seccion_${x.c.nombre}_${fmtProg(SEC.s)}`;setTimeout(()=>{window.print();document.title=t;},100);}
+
 function setTol(k,f,v){S.tipos[k][f]=v.trim();save();}
 function vElementos(){
   const tipos=Object.entries(S.tipos).map(([k,t])=>`<tr><td><b>${esc(t.nombre)}</b></td><td class="muted">${MODOS.find(m=>m[0]===t.modo)?.[1]||''}</td>

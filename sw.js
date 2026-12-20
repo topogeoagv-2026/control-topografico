@@ -1,5 +1,5 @@
-// Service worker: permite usar la app sin internet (red primero, caché si no hay señal)
-const CACHE = 'cto-v2';
+﻿// Service worker: permite usar la app sin internet (red primero, cachÃ© si no hay seÃ±al)
+const CACHE = 'cto-v3';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
