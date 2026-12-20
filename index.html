@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control Topográfico de Obra</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f3d4c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--pri:#0f3d4c;--pri2:#16637a;--acc:#f2a516;--bg:#eef2f4;--card:#fff;--tx:#1d2a30;--mut:#62737b;--ok:#1e8e3e;--lim:#c98f00;--nc:#c62828;--st:#8a969c;--bd:#d0d9dd}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--pri);color:#fff;padding:0 16px;height:52px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;white-space:nowrap}
+header .obra{font-size:13px;opacity:.85;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav{display:flex;overflow-x:auto;background:var(--pri2);position:sticky;top:52px;z-index:4}
+nav button{flex:0 0 auto;background:none;border:0;color:#d7ecf2;padding:14px 18px;font-size:15px;border-bottom:3px solid transparent;cursor:pointer}
+nav button.on{color:#fff;border-bottom-color:var(--acc);font-weight:600}
+main{padding:14px;max-width:1500px;margin:0 auto}
+.card{background:var(--card);border-radius:10px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{font-size:17px;margin:0 0 10px;color:var(--pri)}
+.card h3{font-size:15px;margin:14px 0 8px;color:var(--pri2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 14px}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:7px;background:#fff;color:var(--tx);min-height:42px;width:100%}
+textarea{min-height:90px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:var(--acc)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;min-height:44px;border-radius:8px;border:1px solid var(--pri2);background:var(--pri2);color:#fff;font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
+.btn.sec{background:#fff;color:var(--pri2)}
+.btn.dan{background:#fff;color:var(--nc);border-color:var(--nc)}
+.btn.sm{padding:5px 10px;min-height:36px;font-size:14px}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#222;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.tw{overflow:auto;max-height:70vh;border:1px solid #e3e9ec;border-radius:8px}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t th{background:#e4ecef;text-align:left;padding:7px 8px;white-space:nowrap;position:sticky;top:0;z-index:1}
+table.t td{border-bottom:1px solid #e7ecee;padding:4px 8px;white-space:nowrap}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.t tr:hover td{background:#f7fafb}
+table.t input,table.t select{min-height:38px;padding:5px 7px;font-size:15px}
+.w5{width:64px}.w7{width:88px}.w9{width:110px}.w12{width:150px}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.b-OK{background:var(--ok)}.b-LIM{background:var(--lim)}.b-NC{background:var(--nc)}.b-ST{background:var(--st)}.b-NA{background:#c5ced2;color:#333}
+.pos{color:#0b5fa5}.neg{color:#b3261e}
+.muted{color:var(--mut);font-size:13px}
+.kpi{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.kpi div{background:#f2f6f7;border-radius:8px;padding:8px 14px;min-width:120px;font-size:13px;color:var(--mut)}
+.kpi b{display:block;font-size:20px;color:var(--tx)}
+.steps{margin:0;padding-left:20px}.steps li{margin:4px 0}
+.alert{padding:10px 12px;border-radius:8px;background:#fff6e0;border:1px solid #f1d58a;font-size:14px;margin:8px 0}
+.alert.ok{background:#e8f5ec;border-color:#9fd3ad}.alert.bad{background:#fdecec;border-color:#efa9a9}
+dialog{border:0;border-radius:12px;padding:0;width:min(820px,96vw);max-height:94vh;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,30,40,.45)}
+dialog .dh{background:var(--pri);color:#fff;padding:12px 16px;font-weight:600}
+dialog .db{padding:14px 16px;overflow:auto;max-height:72vh}
+dialog .df{padding:10px 16px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--bd)}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--tx);font-size:14px}
+.checks label{display:flex;align-items:center;gap:6px}.checks input{width:auto;min-height:0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:99}
+#toast.on{opacity:.95}
+img.logo{max-height:56px;max-width:160px;border:1px solid var(--bd);border-radius:6px;padding:2px;background:#fff}
+#printArea{display:none}
+/* ---------- impresión de protocolo ---------- */
+.pr{font:10px/1.3 Arial,Helvetica,sans-serif;color:#000}
+.pr table{border-collapse:collapse;width:100%;margin-bottom:6px}
+.pr td,.pr th{border:1px solid #000;padding:3px 4px;vertical-align:middle}
+.pr th{background:#d9e4e8;font-weight:bold;text-align:center}
+.pr .sec{background:#0f3d4c;color:#fff;font-weight:bold;padding:3px 6px;margin:8px 0 0;font-size:10.5px}
+.pr .lb{background:#eef3f5;font-weight:bold;width:18%}
+.pr .pt{font-size:14px;font-weight:bold}
+.pr .n{text-align:right}.pr .c{text-align:center}
+.pr .res{font-size:15px;font-weight:bold;text-align:center;padding:6px}
+.pr .firma td{height:70px;vertical-align:bottom;text-align:center;width:33%}
+.pr .nc{color:#b00000;font-weight:bold}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  body{background:#fff}
+  @page{size:A4;margin:10mm}
+  .pr thead{display:table-header-group}
+  .pr tr{page-break-inside:avoid}
+}
+@media (max-width:700px){main{padding:8px}.card{padding:12px}}
+</style>
+</head>
+<body>
+<header><h1>📐 Control Topográfico</h1><div class="obra" id="hObra"></div><div class="muted" id="hSto" style="color:#bcd"></div></header>
+<nav></nav>
+<main></main>
+<div id="toast"></div>
+<div id="printArea"></div>
+<script>
+'use strict';
+/* =====================================================================
+   CONTROL TOPOGRÁFICO DE OBRA — PWA offline
+   Datos: localStorage (respaldo JSON en pestaña Datos)
+   ===================================================================== */
+const KEY='cto_app_v1';
+const TABS=[['proyecto','Proyecto'],['diseno','Diseño (Civil 3D)'],['elementos','Elementos'],['nivelacion','Nivelación'],['et','Estación total'],['control','Control'],['protocolos','Protocolos'],['datos','Datos']];
+const TIPOS_DEF={
+  PISTA:{nombre:'Pista / pavimento',modo:'rasante'},
+  VEREDA:{nombre:'Vereda',modo:'rasante'},
+  SARDINEL:{nombre:'Sardinel',modo:'rasante'},
+  MURO:{nombre:'Muro',modo:'fija'},
+  CANALETA:{nombre:'Canaleta',modo:'pendiente'},
+  REJILLA:{nombre:'Rejilla',modo:'puntos'},
+  GRADERIA:{nombre:'Gradería',modo:'puntos'},
+  RAMPA:{nombre:'Rampa',modo:'pendiente'},
+  CAJA_AGUA:{nombre:'Caja de agua',modo:'puntos'},
+  CAJA_DESAGUE:{nombre:'Caja / buzón de desagüe',modo:'puntos'},
+  OTRO:{nombre:'Otro',modo:'fija'}
+};
+const MODOS=[['rasante','Rasante del eje + sección'],['pendiente','Cota inicial + pendiente'],['fija','Cota fija'],['puntos','Lista de puntos de diseño']];
+const ESTADOS={OK:'Conforme',LIM:'Conforme (límite)',NC:'No conforme',ST:'Sin tolerancia',NA:'Sin diseño'};
+
+/* ---------------- utilidades ---------------- */
+const $=(s,r=document)=>r.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,10);
+const num=v=>{if(v===''||v==null)return null;const x=parseFloat(String(v).trim().replace(',','.'));return isFinite(x)?x:null;};
+const f3=(v,d=3)=>v==null||!isFinite(v)?'':Number(v).toFixed(d);
+const f0=v=>v==null||!isFinite(v)?'':(v>0?'+':'')+Math.round(v);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const fmtDate=d=>{if(!d)return'';const p=String(d).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:d;};
+const fmtProg=s=>{if(s==null||!isFinite(s))return'';const neg=s<0;s=Math.abs(s);const km=Math.floor(s/1000);return(neg?'-':'')+km+'+'+(s-km*1000).toFixed(2).padStart(6,'0');};
+const badge=st=>`<span class="badge b-${st}">${ESTADOS[st]||st}</span>`;
+const dz=v=>v==null?'':`<span class="${v>0?'pos':v<0?'neg':''}">${f0(v)}</span>`;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600);}
+function download(name,content,type='text/plain;charset=utf-8'){const b=content instanceof Blob?content:new Blob([content],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+function csv(rows,bom=true){return(bom?'\ufeff':'')+rows.map(r=>r.map(v=>{v=v??'';v=String(v);return/[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',')).join('\r\n');}
+function readFile(inp,cb,asData){const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(r.result,f.name);asData?r.readAsDataURL(f):r.readAsText(f);inp.value='';}
+
+/* ---------------- estado ---------------- */
+function blank(){
+  const tipos={};for(const k in TIPOS_DEF)tipos[k]={...TIPOS_DEF[k],tolV:'',tolH:'',tolPend:''};
+  return{v:1,proyecto:{obra:'',cui:'',entidad:'',contratista:'',supervision:'',ubicacion:'',residente:'',topografo:'',supervisor:'',
+    nivelMarca:'',nivelSerie:'',nivelCert:'',etMarca:'GeoMax Zipp20R',etSerie:'',etCert:'',logoEnt:'',logoCon:''},
+    config:{kCierre:12,limite:80},bms:[],ejes:[],estructuras:[],tuberias:[],cogo:[],tipos,elementos:[],nivelaciones:[],levantamientos:[],protocolos:[],seqProt:1,c3d:null};
+}
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v){const b=blank();for(const k in b)if(s[k]===undefined)s[k]=b[k];
+    for(const k in b.proyecto)if(s.proyecto[k]===undefined)s.proyecto[k]=b.proyecto[k];
+    for(const k in b.tipos)if(!s.tipos[k])s.tipos[k]=b.tipos[k];return s;}}catch(e){}
+  return blank();
+}
+let S=load(),TAB='proyecto',curNiv=null,curLev=null,pendingET=null,etOrder='auto',ctrlEl='',MEMO={};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){alert('No se pudo guardar: el almacenamiento está lleno. Exporte un respaldo (pestaña Datos) y elimine levantamientos antiguos.');}hdr();}
+function hdr(){$('#hObra').textContent=S.proyecto.obra||'(sin obra definida)';const kb=Math.round((localStorage.getItem(KEY)||'').length/1024);$('#hSto').textContent=kb+' KB';}
+const elById=id=>S.elementos.find(e=>e.id===id);
+const elByCode=c=>S.elementos.find(e=>e.codigo.toUpperCase()===String(c).toUpperCase());
+const ejeById=id=>S.ejes.find(e=>e.id===id);
+const bmById=id=>S.bms.find(b=>b.id===id);
+const tipoName=k=>(S.tipos[k]&&S.tipos[k].nombre)||k;
+
+/* ---------------- modales y formularios ---------------- */
+function modal(title,body,buttons){
+  const d=document.createElement('dialog');
+  d.innerHTML=`<div class="dh">${esc(title)}</div><div class="db">${body}</div><div class="df"></div>`;
+  const f=d.querySelector('.df');
+  (buttons||[{t:'Cerrar'}]).forEach(b=>{const x=document.createElement('button');x.className='btn '+(b.cls||'');x.textContent=b.t;
+    x.onclick=()=>{if(b.fn&&b.fn(d)===false)return;d.close();};f.appendChild(x);});
+  d.addEventListener('close',()=>d.remove());document.body.appendChild(d);d.showModal();return d;
+}
+function fieldHtml(fd,v){
+  v=v??fd.def??'';
+  const full=(fd.type==='textarea'||fd.type==='checks'||fd.full)?' style="grid-column:1/-1"':'';
+  let inp;
+  if(fd.type==='select')inp=`<select data-k="${fd.k}">${fd.opts.map(([ov,ol])=>`<option value="${esc(ov)}" ${String(ov)===String(v)?'selected':''}>${esc(ol)}</option>`).join('')}</select>`;
+  else if(fd.type==='textarea')inp=`<textarea data-k="${fd.k}" rows="${fd.rows||5}" placeholder="${esc(fd.ph||'')}">${esc(v)}</textarea>`;
+  else if(fd.type==='checks'){const sel=String(v).split(',');inp=`<div class="checks" data-k="${fd.k}">${fd.opts.map(([ov,ol])=>`<label><input type="checkbox" value="${esc(ov)}" ${sel.includes(String(ov))?'checked':''}>${esc(ol)}</label>`).join('')||'<span class="muted">(ninguno)</span>'}</div>`;}
+  else inp=`<input data-k="${fd.k}" type="${fd.type==='date'?'date':'text'}" ${fd.type==='num'?'inputmode="decimal"':''} value="${esc(v)}" placeholder="${esc(fd.ph||'')}">`;
+  return`<label class="f" data-w="${fd.k}"${full}>${esc(fd.label)}${fd.req?' *':''}${inp}${fd.hint?`<span class="muted">${esc(fd.hint)}</span>`:''}</label>`;
+}
+function readFields(d,fields,base){
+  const o={...base};
+  fields.forEach(fd=>{const el=d.querySelector(`[data-k="${fd.k}"]`);if(!el)return;
+    o[fd.k]=el.tagName==='DIV'?[...el.querySelectorAll('input:checked')].map(x=>x.value).join(','):el.value;});
+  return o;
+}
+function formModal(title,fields,obj,onSave,intro){
+  const html=(intro||'')+'<div class="grid">'+fields.map(fd=>fieldHtml(fd,obj[fd.k])).join('')+'</div>';
+  const d=modal(title,html,[{t:'Cancelar',cls:'sec'},{t:'Guardar',fn:d=>{
+    const o=readFields(d,fields,obj);
+    const miss=fields.filter(fd=>fd.req&&!String(o[fd.k]??'').trim());
+    if(miss.length){toast('Complete: '+miss.map(m=>m.label).join(', '));return false;}
+    return onSave(o);}}]);
+  const upd=ev=>{
+    if(ev&&ev.type==='change'){const k=ev.target.dataset.k;const fd=fields.find(f=>f.k===k);if(fd&&fd.chg)fd.chg(d,ev.target.value);}
+    const cur=readFields(d,fields,obj);
+    fields.forEach(fd=>{if(fd.show){const w=d.querySelector(`[data-w="${fd.k}"]`);if(w)w.style.display=fd.show(cur)?'':'none';}});
+  };
+  d.addEventListener('input',upd);d.addEventListener('change',upd);upd();return d;
+}
+function confirmar(msg,fn){modal('Confirmar',`<p>${msg}</p>`,[{t:'Cancelar',cls:'sec'},{t:'Sí, continuar',cls:'dan',fn:()=>{fn();}}]);}
+
+/* =====================================================================
+   GEOMETRÍA: progresiva/offset y cota de rasante
+   ===================================================================== */
+function stationOffset(eje,n,e){
+  const P=eje.pts;if(!P||P.length<2)return null;let best=null;
+  for(let i=0;i<P.length-1;i++){
+    const a=P[i],b=P[i+1],dx=b.e-a.e,dy=b.n-a.n,L2=dx*dx+dy*dy;if(!L2)continue;
+    const t=((e-a.e)*dx+(n-a.n)*dy)/L2,tc=Math.max(0,Math.min(1,t));
+    const d=Math.hypot(e-(a.e+tc*dx),n-(a.n+tc*dy));
+    if(!best||d<best.d-1e-9){const L=Math.sqrt(L2);const cross=dx*(n-a.n)-dy*(e-a.e);
+      best={d,s:a.s+tc*(b.s-a.s),off:-cross/L,out:(i===0&&t<-0.001)||(i===P.length-2&&t>1.001)};}
+  }
+  return best;
+}
+function perfilOf(eje,nombre){if(!eje||!eje.perfiles||!eje.perfiles.length)return null;return eje.perfiles.find(p=>p.nombre===nombre)||eje.perfiles[0];}
+function interpSZ(pts,s){
+  if(!pts.length||s<pts[0].s-1e-6||s>pts[pts.length-1].s+1e-6)return null;
+  let lo=0,hi=pts.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(pts[m].s<=s)lo=m;else hi=m;}
+  const a=pts[lo],b=pts[hi];if(b.s===a.s)return a.z;return a.z+(b.z-a.z)*(s-a.s)/(b.s-a.s);
+}
+function pviElev(pv,s){
+  if(!pv||pv.length<2)return null;
+  if(s<pv[0].s-1e-6||s>pv[pv.length-1].s+1e-6)return null;
+  for(let j=1;j<pv.length-1;j++){const L=pv[j].L||0;if(L>0&&Math.abs(s-pv[j].s)<=L/2){
+    const g1=(pv[j].z-pv[j-1].z)/(pv[j].s-pv[j-1].s),g2=(pv[j+1].z-pv[j].z)/(pv[j+1].s-pv[j].s);
+    const x=s-(pv[j].s-L/2),zb=pv[j].z-g1*L/2;return zb+g1*x+(g2-g1)*x*x/(2*L);}}
+  return interpSZ(pv,s);
+}
+function zPerfil(eje,nombre,s){const p=perfilOf(eje,nombre);if(!p)return null;if(p.pts&&p.pts.length>1)return interpSZ(p.pts,s);return pviElev(p.pvis,s);}
+function refParts(el){if(!el.perfilRef)return[null,null];const i=el.perfilRef.indexOf('|');return[ejeById(el.perfilRef.slice(0,i)),el.perfilRef.slice(i+1)];}
+
+/* =====================================================================
+   EVALUACIÓN DE UNA MEDICIÓN CONTRA EL DISEÑO
+   m = {n,e,z,s,off,dp,zDisMan}
+   ===================================================================== */
+function tolOf(el,k){const v=num(el[k]);if(v!=null)return v;const t=S.tipos[el.tipo];return t?num(t[k]):null;}
+function findDP(el,m){
+  const P=el.puntos||[];if(!P.length)return null;
+  if(m.dp){const q=String(m.dp).toUpperCase();return P.find(p=>p.nombre.toUpperCase()===q)||P.find(p=>p.nombre.toUpperCase().startsWith(q))||null;}
+  if(m.n!=null&&m.e!=null){let b=null,bd=1e99;P.forEach(p=>{if(p.n==null||p.e==null)return;const d=Math.hypot(p.n-m.n,p.e-m.e);if(d<bd){bd=d;b=p;}});return b;}
+  return P.length===1?P[0]:null;
+}
+function evalMed(m,el){
+  const r={s:m.s??null,off:m.off??null,zDis:null,dz:null,dH:null,dp:'',note:''};
+  const[eje,pn]=refParts(el);
+  if(eje&&m.n!=null&&m.e!=null){const so=stationOffset(eje,m.n,m.e);if(so){r.s=so.s;r.off=so.off;if(so.out)r.note='fuera del eje';}}
+  const offDis=num(el.offDis);
+  const hCheck=()=>{if(offDis!=null&&r.off!=null&&m.n!=null)r.dH=(Math.abs(r.off)-Math.abs(offDis))*1000;};
+  switch(el.modo){
+    case'rasante':
+      if(eje&&r.s!=null){const zr=zPerfil(eje,pn,r.s);
+        if(zr!=null)r.zDis=zr+(num(el.dh)||0)-(num(el.pteTrans)||0)/100*(Math.abs(r.off??0)-(num(el.offRef)||0));
+        else r.note='fuera del perfil';}
+      else if(!eje)r.note='sin eje/perfil';else r.note='falta progresiva';
+      hCheck();break;
+    case'pendiente':
+      if(r.s!=null&&num(el.zIni)!=null)r.zDis=num(el.zIni)+(num(el.pte)||0)/100*(r.s-(num(el.sIni)||0));
+      else r.note=r.s==null?'falta progresiva':'falta cota inicial';
+      hCheck();break;
+    case'fija':
+      r.zDis=num(el.cotaFija);
+      if(num(el.nDis)!=null&&num(el.eDis)!=null&&m.n!=null)r.dH=Math.hypot(m.n-num(el.nDis),m.e-num(el.eDis))*1000;break;
+    case'puntos':{
+      const p=findDP(el,m);
+      if(p){r.dp=p.nombre;r.zDis=p.z;if(p.n!=null&&p.e!=null&&m.n!=null)r.dH=Math.hypot(m.n-p.n,m.e-p.e)*1000;}
+      else r.note='sin punto de diseño';break;}
+  }
+  if(m.zDisMan!=null){r.zDis=m.zDisMan;r.note='cota diseño manual';}
+  if(r.zDis!=null&&m.z!=null)r.dz=(m.z-r.zDis)*1000;
+  r.estado=estadoDe(el,r.dz,r.dH);
+  return r;
+}
+function chk(v,t){if(v==null||t==null)return null;const a=Math.abs(v);return a<=t*S.config.limite/100?'OK':a<=t?'LIM':'NC';}
+function estadoDe(el,dzv,dhv){
+  if(dzv==null&&dhv==null)return'NA';
+  const a=[chk(dzv,tolOf(el,'tolV')),chk(dhv,tolOf(el,'tolH'))].filter(Boolean);
+  if(!a.length)return'ST';if(a.includes('NC'))return'NC';if(a.includes('LIM'))return'LIM';return'OK';
+}
+function slopesOf(el,res){
+  if(!['rasante','pendiente'].includes(el.modo))return[];
+  const L=res.filter(r=>r.s!=null&&r.z!=null).sort((a,b)=>a.s-b.s),out=[],tp=tolOf(el,'tolPend');
+  for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],ds=b.s-a.s;
+    if(ds<0.5)continue;if(a.off!=null&&b.off!=null&&Math.abs(a.off-b.off)>0.5)continue;
+    const pm=(b.z-a.z)/ds*100,pd=(a.zDis!=null&&b.zDis!=null)?(b.zDis-a.zDis)/ds*100:null,df=pd==null?null:pm-pd;
+    out.push({de:a.pto,a:b.pto,ds,pm,pd,df,estado:df==null?'NA':(chk(df,tp)||'ST')});}
+  return out;
+}
+function resumen(res,sl){
+  const c={n:res.length,OK:0,LIM:0,NC:0,ST:0,NA:0};res.forEach(r=>c[r.estado]++);(sl||[]).forEach(s=>{if(s.estado==='NC')c.NC++;});
+  const mz=res.reduce((m,r)=>r.dz!=null&&Math.abs(r.dz)>Math.abs(m??0)?r.dz:m,null);
+  const mh=res.reduce((m,r)=>r.dH!=null&&Math.abs(r.dH)>Math.abs(m??0)?r.dH:m,null);
+  let resultado='SIN EVALUAR';
+  if(!res.length)resultado='SIN MEDICIONES';
+  else if(c.NC)resultado='NO CONFORME';
+  else if(c.OK+c.LIM>0)resultado='CONFORME';
+  return{...c,mz,mh,resultado};
+}
+
+/* =====================================================================
+   NIVELACIÓN GEOMÉTRICA (método de altura instrumental)
+   ===================================================================== */
+function nivCotaIni(nv){const b=bmById(nv.bmIni);return b?num(b.z):num(nv.cotaIniMan);}
+function nivCotaFin(nv){if(nv.bmFin==='__none')return null;const b=bmById(nv.bmFin);return b?num(b.z):num(nv.cotaFinMan);}
+function nivCalc(nv){
+  if(MEMO['niv'+nv.id])return MEMO['niv'+nv.id];
+  const cotaIni=nivCotaIni(nv);let hi=null,setup=0,sumVA=0,sumVD=0,lastVD=-1;const out=[];
+  nv.filas.forEach((r,i)=>{const va=num(r.va),vi=num(r.vi),vd=num(r.vd);let c=null,su=setup;
+    if(hi===null){if(va!=null&&cotaIni!=null){c=cotaIni;hi=c+va;setup=1;sumVA+=va;su=0;}}
+    else if(vd!=null){c=hi-vd;sumVD+=vd;su=setup;lastVD=i;if(va!=null){hi=c+va;sumVA+=va;setup++;}}
+    else if(vi!=null){c=hi-vi;su=setup;}
+    out.push({c,setup:su,cc:c});});
+  const nSet=setup,cotaFin=nivCotaFin(nv),calcFin=lastVD>=0?out[lastVD].c:null;
+  let err=null,tol=null,ok=null;const K=num(nv.distKm);
+  if(cotaFin!=null&&calcFin!=null){err=calcFin-cotaFin;if(K){tol=S.config.kCierre*Math.sqrt(K)/1000;ok=Math.abs(err)<=tol;}}
+  if(nv.compensar==='1'&&err!=null&&nSet>0)out.forEach(o=>{if(o.c!=null)o.cc=o.c-err*(o.setup/nSet);});
+  return MEMO['niv'+nv.id]={out,nSet,err,tol,ok,sumVA,sumVD,calcFin,cotaIni,cotaFin,K};
+}
+
+/* ---------------- recopilar mediciones de un elemento ---------------- */
+function medsOf(elId,fuentes){
+  const out=[],usa=k=>!fuentes||fuentes.includes(k);
+  S.nivelaciones.forEach(nv=>{if(!usa('NIV:'+nv.id))return;const c=nivCalc(nv);
+    nv.filas.forEach((r,i)=>{if(r.elId===elId&&c.out[i].cc!=null)out.push({src:'NIV',srcId:nv.id,srcName:nv.nombre,fecha:nv.fecha,pto:r.pto||('F'+(i+1)),n:null,e:null,z:c.out[i].cc,s:num(r.s),off:num(r.off),dp:r.dp||'',zDisMan:num(r.zd)});});});
+  S.levantamientos.forEach(lv=>{if(!usa('ET:'+lv.id))return;
+    lv.puntos.forEach(p=>{if(p.elId===elId)out.push({src:'ET',srcId:lv.id,srcName:lv.nombre,fecha:lv.fecha,pto:p.p,n:p.n,e:p.e,z:p.z,s:null,off:null,dp:p.suf||'',zDisMan:null});});});
+  return out;
+}
+function resultsOf(el,fuentes){const meds=medsOf(el.id,fuentes);const res=meds.map(m=>({...m,...evalMed(m,el)}));const sl=slopesOf(el,res);return{res,sl,sum:resumen(res,sl)};}
+function fuentesOf(elId){const f=[];
+  S.nivelaciones.forEach(nv=>{if(nv.filas.some(r=>r.elId===elId))f.push(['NIV:'+nv.id,'Nivelación: '+nv.nombre+' ('+fmtDate(nv.fecha)+')']);});
+  S.levantamientos.forEach(lv=>{if(lv.puntos.some(p=>p.elId===elId))f.push(['ET:'+lv.id,'Estación total: '+lv.nombre+' ('+fmtDate(lv.fecha)+')']);});
+  return f;}
+
+/* =====================================================================
+   VISTAS
+   ===================================================================== */
+function render(){
+  MEMO={};
+  $('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===TAB?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
+  const v={proyecto:vProyecto,diseno:vDiseno,elementos:vElementos,nivelacion:vNivelacion,et:vET,control:vControl,protocolos:vProtocolos,datos:vDatos}[TAB];
+  $('main').innerHTML=v();hdr();
+}
+function go(t){TAB=t;curNiv=null;curLev=null;render();scrollTo(0,0);}
+
+/* ---------------- PROYECTO ---------------- */
+function setP(k,v){S.proyecto[k]=v;save();}
+function setLogo(k,inp){readFile(inp,data=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,320/img.width,160/img.height);const c=document.createElement('canvas');c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.proyecto[k]=c.toDataURL('image/png');save();render();};img.src=data;},true);}
+function vProyecto(){
+  const P=S.proyecto,inp=(k,l)=>`<label class="f">${l}<input value="${esc(P[k])}" onchange="setP('${k}',this.value)"></label>`;
+  const bms=S.bms.map(b=>`<tr><td><b>${esc(b.nombre)}</b></td><td class="n">${f3(b.n)}</td><td class="n">${f3(b.e)}</td><td class="n"><b>${f3(b.z)}</b></td><td>${esc(b.desc)}</td>
+    <td><button class="btn sm sec" onclick="bmForm('${b.id}')">Editar</button> <button class="btn sm dan" onclick="bmDel('${b.id}')">×</button></td></tr>`).join('');
+  const logo=k=>`${P[k]?`<img class="logo" src="${P[k]}"> <button class="btn sm dan" onclick="setP('${k}','');render()">Quitar</button>`:''} <input type="file" accept="image/*" onchange="setLogo('${k}',this)" style="max-width:260px">`;
+  return`
+  <div class="card"><h2>Flujo de trabajo</h2><ol class="steps">
+    <li><b>Proyecto:</b> datos de la obra, equipos y BMs (esta pestaña).</li>
+    <li><b>Diseño:</b> en Civil 3D ejecute <code>CTO_EXPORTAR</code> e importe el archivo <code>.json</code> (ejes, perfiles, cajas, buzones).</li>
+    <li><b>Elementos:</b> cree cada elemento a controlar con un <b>código</b> (ej. <code>SAR-01</code>) y defina las tolerancias por tipo.</li>
+    <li><b>Medir:</b> nivel automático → pestaña <i>Nivelación</i>; estación total GeoMax Zipp20R → codifique los puntos con el código del elemento e importe el archivo.</li>
+    <li><b>Control:</b> revise diferencias diseño vs. campo y pendientes.</li>
+    <li><b>Protocolos:</b> genere e imprima el protocolo (PDF) para firmas.</li></ol></div>
+  <div class="card"><h2>Datos generales de la obra</h2><div class="grid">
+    ${inp('obra','Obra')}${inp('cui','CUI / Código')}${inp('entidad','Entidad')}${inp('contratista','Contratista')}${inp('supervision','Supervisión')}${inp('ubicacion','Ubicación')}${inp('residente','Ing. Residente')}${inp('topografo','Topógrafo')}${inp('supervisor','Ing. Supervisor')}</div>
+    <h3>Logos para el protocolo</h3><div class="grid"><label class="f">Logo entidad<div class="row">${logo('logoEnt')}</div></label><label class="f">Logo contratista<div class="row">${logo('logoCon')}</div></label></div></div>
+  <div class="card"><h2>Equipos topográficos</h2><div class="grid">
+    ${inp('nivelMarca','Nivel automático (marca / modelo)')}${inp('nivelSerie','Nivel – N° de serie')}${inp('nivelCert','Nivel – calibración vence')}${inp('etMarca','Estación total (marca / modelo)')}${inp('etSerie','Estación total – N° de serie')}${inp('etCert','Estación total – calibración vence')}</div></div>
+  <div class="card"><h2>Configuración</h2><div class="grid">
+    <label class="f">Tolerancia de cierre de nivelación (mm·√K)<input inputmode="decimal" value="${S.config.kCierre}" onchange="S.config.kCierre=num(this.value)||12;save()"><span class="muted">Error permitido = k·√(distancia km). Valor usual 12 mm (ajústelo a sus especificaciones).</span></label>
+    <label class="f">Umbral "límite" (% de la tolerancia)<input inputmode="decimal" value="${S.config.limite}" onchange="S.config.limite=num(this.value)||80;save()"><span class="muted">Por encima de este % se marca en amarillo, aún conforme.</span></label></div></div>
+  <div class="card"><div class="row"><h2 class="sp">BMs / Puntos de control</h2><button class="btn" onclick="bmForm()">+ Agregar BM</button></div>
+    <div class="tw"><table class="t"><tr><th>Nombre</th><th class="n">Norte</th><th class="n">Este</th><th class="n">Cota</th><th>Descripción</th><th></th></tr>${bms||'<tr><td colspan="6" class="muted">Sin BMs registrados.</td></tr>'}</table></div></div>`;
+}
+function bmForm(id){const b=id?bmById(id):{};
+  formModal(id?'Editar BM':'Nuevo BM',[{k:'nombre',label:'Nombre',req:true,ph:'BM-01'},{k:'n',label:'Norte (m)',type:'num'},{k:'e',label:'Este (m)',type:'num'},{k:'z',label:'Cota (m)',type:'num',req:true},{k:'desc',label:'Descripción',full:true}],
+  {nombre:b.nombre,n:b.n??'',e:b.e??'',z:b.z??'',desc:b.desc},o=>{const nb={id:id||uid(),nombre:o.nombre.trim(),n:num(o.n),e:num(o.e),z:num(o.z),desc:o.desc};
+    if(id)Object.assign(b,nb);else S.bms.push(nb);save();render();});}
+function bmDel(id){confirmar('¿Eliminar este BM?',()=>{S.bms=S.bms.filter(b=>b.id!==id);save();render();});}
+
+/* ---------------- DISEÑO ---------------- */
+function importC3D(text,fname){
+  let o;try{o=JSON.parse(text);}catch(e){alert('El archivo no es un JSON válido.');return;}
+  if(!o||!Array.isArray(o.ejes)){alert('El archivo no tiene el formato de exportación de Civil 3D (CTO_EXPORTAR).');return;}
+  let ne=0,ns=0;
+  o.ejes.forEach(x=>{const ej={nombre:x.nombre,origen:'C3D',sIni:x.sIni,sFin:x.sFin,
+      pts:(x.pts||[]).map(p=>({s:p[0],n:p[1],e:p[2]})),
+      perfiles:(x.perfiles||[]).map(p=>({nombre:p.nombre,tipo:p.tipo,pts:(p.pts||[]).map(q=>({s:q[0],z:q[1]})),pvis:(p.pvis||[]).map(q=>({s:q[0],z:q[1],L:q[2]||0}))}))};
+    const ex=S.ejes.find(e=>e.nombre===ej.nombre);if(ex)Object.assign(ex,ej);else S.ejes.push({id:uid(),...ej});ne++;});
+  (o.estructuras||[]).forEach(x=>{const st={nombre:x.nombre,red:x.red||'',familia:x.familia||'',n:x.n,e:x.e,tapa:x.tapa,fondo:x.fondo};
+    const ex=S.estructuras.find(s=>s.nombre===st.nombre&&s.red===st.red);if(ex)Object.assign(ex,st);else S.estructuras.push({id:uid(),...st});ns++;});
+  if(o.tuberias)S.tuberias=o.tuberias;
+  if(o.cogo)S.cogo=o.cogo.map(c=>({p:c[0],n:c[1],e:c[2],z:c[3],d:c[4]||''}));
+  S.c3d={archivo:fname,dibujo:o.dibujo||'',fecha:o.fecha||'',importado:new Date().toLocaleString()};
+  save();render();toast(`Importado: ${ne} ejes, ${ns} estructuras, ${(o.tuberias||[]).length} tuberías, ${(o.cogo||[]).length} puntos COGO`);
+}
+let CALC={ref:''};
+function vDiseno(){
+  const ej=S.ejes.map(e=>`<tr><td><b>${esc(e.nombre)}</b></td><td>${e.origen==='C3D'?'Civil 3D':'Manual'}</td><td>${fmtProg(e.pts[0]?.s)} – ${fmtProg(e.pts[e.pts.length-1]?.s)}</td><td class="n">${e.pts.length}</td>
+    <td>${e.perfiles.map(p=>esc(p.nombre)+(p.tipo?` <span class="muted">(${esc(p.tipo)})</span>`:'')).join('<br>')||'<span class="muted">sin perfil</span>'}</td>
+    <td>${e.origen!=='C3D'?`<button class="btn sm sec" onclick="ejeForm('${e.id}')">Editar</button> `:''}<button class="btn sm dan" onclick="ejeDel('${e.id}')">×</button></td></tr>`).join('');
+  const st=S.estructuras.map(s=>`<tr><td><b>${esc(s.nombre)}</b></td><td>${esc(s.red)}</td><td>${esc(s.familia)}</td><td class="n">${f3(s.n)}</td><td class="n">${f3(s.e)}</td><td class="n">${f3(s.tapa)}</td><td class="n">${f3(s.fondo)}</td><td class="n">${s.tapa!=null&&s.fondo!=null?f3(s.tapa-s.fondo,2):''}</td></tr>`).join('');
+  const tb=S.tuberias.map(t=>`<tr><td>${esc(t.nombre)}</td><td>${esc(t.red)}</td><td>${esc(t.desde)}</td><td>${esc(t.hasta)}</td><td class="n">${f3(t.l,2)}</td><td class="n">${f3(t.pend,3)}</td><td class="n">${f3(t.dInt,3)}</td><td class="n">${f3(t.zIni)}</td><td class="n">${f3(t.zFin)}</td></tr>`).join('');
+  const refs=[];S.ejes.forEach(e=>(e.perfiles.length?e.perfiles:[{nombre:''}]).forEach(p=>refs.push([e.id+'|'+p.nombre,e.nombre+(p.nombre?' — '+p.nombre:'')])));
+  return`
+  <div class="card"><h2>Importar diseño desde Civil 3D</h2>
+    <p class="muted">En Civil 3D: <code>NETLOAD</code> → <code>CTO_Civil3D.dll</code>, luego comando <code>CTO_EXPORTAR</code>. Copie el <code>.json</code> a la tablet e impórtelo aquí. Reimportar actualiza ejes y estructuras con el mismo nombre (los elementos ya vinculados se conservan).</p>
+    <div class="row"><input type="file" accept=".json,application/json" onchange="readFile(this,importC3D)" style="max-width:380px"></div>
+    ${S.c3d?`<p class="muted">Última importación: <b>${esc(S.c3d.archivo)}</b> · dibujo ${esc(S.c3d.dibujo)} · exportado ${esc(S.c3d.fecha)} · importado ${esc(S.c3d.importado)}</p>`:''}</div>
+  <div class="card"><div class="row"><h2 class="sp">Ejes y perfiles</h2><button class="btn sec" onclick="ejeForm()">+ Eje manual</button></div>
+    <div class="tw"><table class="t"><tr><th>Eje</th><th>Origen</th><th>Progresivas</th><th class="n">Vértices</th><th>Perfiles</th><th></th></tr>${ej||'<tr><td colspan="6" class="muted">Sin ejes. Importe desde Civil 3D o cree uno manual.</td></tr>'}</table></div></div>
+  <div class="card"><h2>Calculadora de progresiva / cota de rasante</h2>
+    <div class="grid"><label class="f">Eje — perfil<select id="cRef">${refs.map(([v,l])=>`<option value="${esc(v)}" ${v===CALC.ref?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
+    <label class="f">Norte<input id="cN" inputmode="decimal"></label><label class="f">Este<input id="cE" inputmode="decimal"></label><label class="f">ó Progresiva (m)<input id="cS" inputmode="decimal"></label></div>
+    <div class="row" style="margin-top:8px"><button class="btn" onclick="calcRun()">Calcular</button><div id="cOut"></div></div></div>
+  <div class="card"><div class="row"><h2 class="sp">Estructuras (cajas / buzones)</h2>${S.estructuras.length?`<button class="btn" onclick="estrAElementos()">Crear elementos desde estructuras</button> <button class="btn dan sm" onclick="confirmar('¿Borrar todas las estructuras importadas?',()=>{S.estructuras=[];save();render();})">Borrar</button>`:''}</div>
+    <div class="tw"><table class="t"><tr><th>Nombre</th><th>Red</th><th>Familia</th><th class="n">Norte</th><th class="n">Este</th><th class="n">Cota tapa</th><th class="n">Cota fondo</th><th class="n">Prof.</th></tr>${st||'<tr><td colspan="8" class="muted">Sin estructuras.</td></tr>'}</table></div></div>
+  ${S.tuberias.length?`<div class="card"><h2>Tuberías</h2><div class="tw"><table class="t"><tr><th>Nombre</th><th>Red</th><th>Desde</th><th>Hasta</th><th class="n">Long. (m)</th><th class="n">Pend. (%)</th><th class="n">Ø int (m)</th><th class="n">Fondo ini.</th><th class="n">Fondo fin.</th></tr>${tb}</table></div></div>`:''}
+  ${S.cogo.length?`<div class="card"><h2>Puntos COGO importados</h2><p class="muted">${S.cogo.length} puntos. Se usan para cargar puntos de diseño a elementos cuya descripción empiece con el código del elemento (ej. <code>GRA-01.P3</code>).</p></div>`:''}`;
+}
+function calcRun(){const ref=$('#cRef').value;if(!ref){$('#cOut').textContent='No hay ejes.';return;}CALC.ref=ref;
+  const i=ref.indexOf('|'),ej=ejeById(ref.slice(0,i)),pn=ref.slice(i+1);const n=num($('#cN').value),e=num($('#cE').value);let s=num($('#cS').value),off=null,d=null;
+  if(n!=null&&e!=null){const so=stationOffset(ej,n,e);if(so){s=so.s;off=so.off;d=so.out;}}
+  if(s==null){$('#cOut').textContent='Ingrese Norte y Este, o una progresiva.';return;}
+  const z=zPerfil(ej,pn,s);
+  $('#cOut').innerHTML=`Prog <b>${fmtProg(s)}</b>${off!=null?` · Offset <b>${f3(off)}</b> m (${off>=0?'Der.':'Izq.'})`:''}${d?' <span class="badge b-LIM">fuera del eje</span>':''} · Cota rasante <b>${z!=null?f3(z):'fuera del perfil'}</b>`;}
+function ejeForm(id){const e=id?ejeById(id):null;
+  const vt=e?e.pts.map(p=>`${p.n},${p.e}`).join('\n'):'',pv=e&&e.perfiles[0]?e.perfiles[0].pvis.map(p=>`${p.s},${p.z},${p.L||0}`).join('\n'):'';
+  formModal(id?'Editar eje manual':'Nuevo eje manual',[
+    {k:'nombre',label:'Nombre del eje',req:true},{k:'sIni',label:'Progresiva inicial (m)',type:'num',def:'0'},
+    {k:'vt',label:'Vértices del eje: Norte, Este (uno por línea, en sentido de progresivas; sólo tramos rectos)',type:'textarea',ph:'8338000.000,480000.000\n8338050.000,480020.000'},
+    {k:'pv',label:'PIV de rasante: Progresiva, Cota, Longitud curva vertical (opcional)',type:'textarea',ph:'0,12.500,0\n80,13.300,40\n160,12.900,0'}],
+  {nombre:e?.nombre,sIni:e?.pts[0]?.s??0,vt,pv},o=>{
+    const V=o.vt.split(/\r?\n/).map(l=>l.split(/[,;\t ]+/).map(num)).filter(a=>a.length>=2&&a[0]!=null&&a[1]!=null);
+    if(V.length<2){toast('Ingrese al menos 2 vértices');return false;}
+    let s=num(o.sIni)||0;const pts=V.map((a,i)=>{if(i)s+=Math.hypot(a[0]-V[i-1][0],a[1]-V[i-1][1]);return{s,n:a[0],e:a[1]};});
+    const pvis=o.pv.split(/\r?\n/).map(l=>l.split(/[,;\t ]+/).map(num)).filter(a=>a.length>=2&&a[0]!=null&&a[1]!=null).map(a=>({s:a[0],z:a[1],L:a[2]||0})).sort((a,b)=>a.s-b.s);
+    const ej={nombre:o.nombre.trim(),origen:'MAN',pts,perfiles:pvis.length?[{nombre:'Rasante',tipo:'Manual',pts:[],pvis}]:[]};
+    if(e)Object.assign(e,ej);else S.ejes.push({id:uid(),...ej});save();render();});}
+function ejeDel(id){const u=S.elementos.filter(el=>(el.perfilRef||'').startsWith(id+'|')).length;
+  confirmar(`¿Eliminar este eje?${u?` <b>${u} elemento(s)</b> lo usan y quedarán sin referencia.`:''}`,()=>{S.ejes=S.ejes.filter(e=>e.id!==id);save();render();});}
+function estrAElementos(){let n=0;
+  S.estructuras.forEach(s=>{const cod=String(s.nombre).toUpperCase().replace(/\s+/g,'-');if(elByCode(cod))return;
+    const agua=/agua|potable|ap\b/i.test(s.red+' '+s.familia);
+    S.elementos.push({id:uid(),codigo:cod,nombre:`${s.familia||'Estructura'} ${s.nombre} (${s.red})`,tipo:agua?'CAJA_AGUA':'CAJA_DESAGUE',capa:'',modo:'puntos',perfilRef:'',
+      puntos:[{nombre:'TAPA',n:s.n,e:s.e,z:s.tapa},{nombre:'FONDO',n:s.n,e:s.e,z:s.fondo}].filter(p=>p.z!=null),tolV:'',tolH:'',tolPend:''});n++;});
+  save();render();toast(n+' elementos creados (código = nombre de la estructura)');}
+
+/* ---------------- ELEMENTOS ---------------- */
+let elFiltro='';
+function setTol(k,f,v){S.tipos[k][f]=v.trim();save();}
+function vElementos(){
+  const tipos=Object.entries(S.tipos).map(([k,t])=>`<tr><td><b>${esc(t.nombre)}</b></td><td class="muted">${MODOS.find(m=>m[0]===t.modo)?.[1]||''}</td>
+    <td><input class="w7" inputmode="decimal" value="${esc(t.tolV)}" placeholder="—" onchange="setTol('${k}','tolV',this.value)"></td>
+    <td><input class="w7" inputmode="decimal" value="${esc(t.tolH)}" placeholder="—" onchange="setTol('${k}','tolH',this.value)"></td>
+    <td><input class="w7" inputmode="decimal" value="${esc(t.tolPend)}" placeholder="—" onchange="setTol('${k}','tolPend',this.value)"></td></tr>`).join('');
+  const L=S.elementos.filter(e=>!elFiltro||e.tipo===elFiltro).sort((a,b)=>a.codigo.localeCompare(b.codigo,undefined,{numeric:true}));
+  const rows=L.map(e=>{const{sum}=resultsOf(e);const[ej]=refParts(e);
+    return`<tr><td><b>${esc(e.codigo)}</b></td><td>${esc(tipoName(e.tipo))}</td><td>${esc(e.nombre)}</td><td>${esc(e.capa)}</td><td class="muted">${MODOS.find(m=>m[0]===e.modo)?.[1]||''}${ej?'<br>'+esc(ej.nombre):''}</td>
+    <td class="n">${sum.n}</td><td>${sum.n?`<span class="badge b-${sum.resultado==='NO CONFORME'?'NC':sum.resultado==='CONFORME'?'OK':'ST'}">${sum.resultado}</span>`:''}</td>
+    <td><button class="btn sm sec" onclick="elForm('${e.id}')">Editar</button> <button class="btn sm" onclick="ctrlEl='${e.id}';go('control')">Control</button> <button class="btn sm dan" onclick="elDel('${e.id}')">×</button></td></tr>`;}).join('');
+  return`
+  <div class="card"><h2>Tolerancias por tipo de elemento</h2>
+    <p class="muted">Ingrese las tolerancias de las especificaciones técnicas del expediente. Vacío = no se evalúa (estado "Sin tolerancia"). Cada elemento puede tener su propia tolerancia.</p>
+    <div class="tw"><table class="t"><tr><th>Tipo</th><th>Referencia por defecto</th><th>Vertical ± (mm)</th><th>Horizontal ± (mm)</th><th>Pendiente ± (%)</th></tr>${tipos}</table></div></div>
+  <div class="card"><div class="row"><h2 class="sp">Elementos de obra (${S.elementos.length})</h2>
+    <select style="width:auto" onchange="elFiltro=this.value;render()"><option value="">Todos los tipos</option>${Object.entries(S.tipos).map(([k,t])=>`<option value="${k}" ${k===elFiltro?'selected':''}>${esc(t.nombre)}</option>`).join('')}</select>
+    ${S.cogo.length?`<button class="btn sec" onclick="cogoAPuntos()">Puntos de diseño desde COGO</button>`:''}
+    <button class="btn" onclick="elForm()">+ Nuevo elemento</button></div>
+    <p class="muted">El <b>código</b> del elemento es el que se digita como código/descripción del punto en la estación total (ej. <code>SAR-01</code>). Para cajas use sufijo <code>.F</code> para fondo (ej. <code>CD-03.F</code>).</p>
+    <div class="tw"><table class="t"><tr><th>Código</th><th>Tipo</th><th>Descripción</th><th>Capa / etapa</th><th>Referencia</th><th class="n">Medic.</th><th>Estado</th><th></th></tr>${rows||'<tr><td colspan="8" class="muted">Sin elementos.</td></tr>'}</table></div></div>`;
+}
+function elFields(){
+  const tipos=Object.entries(S.tipos).map(([k,t])=>[k,t.nombre]);
+  const pr=[['','(ninguno)']];S.ejes.forEach(e=>(e.perfiles.length?e.perfiles:[{nombre:''}]).forEach(p=>pr.push([e.id+'|'+p.nombre,e.nombre+(p.nombre?' — '+p.nombre:'')])));
+  const isM=(...m)=>o=>m.includes(o.modo);
+  return[
+    {k:'codigo',label:'Código (= código de campo)',req:true,ph:'SAR-01'},
+    {k:'tipo',label:'Tipo',type:'select',opts:tipos,chg:(d,v)=>{const s=d.querySelector('[data-k="modo"]');if(s&&S.tipos[v])s.value=S.tipos[v].modo;}},
+    {k:'nombre',label:'Descripción',ph:'Sardinel lado derecho, cuadra 1'},
+    {k:'capa',label:'Capa / etapa',ph:'Subrasante, base, concreto…'},
+    {k:'modo',label:'Referencia de diseño',type:'select',opts:MODOS},
+    {k:'perfilRef',label:'Eje y perfil',type:'select',opts:pr,show:isM('rasante','pendiente'),hint:'Para calcular progresiva/offset de los puntos de estación total.'},
+    {k:'dh',label:'Desnivel respecto a rasante (m)',type:'num',show:isM('rasante'),hint:'Ej. +0.15 vereda sobre rasante; −0.30 subrasante.'},
+    {k:'pteTrans',label:'Pendiente transversal (%)',type:'num',show:isM('rasante'),hint:'+ baja alejándose del eje (bombeo); − sube.'},
+    {k:'offRef',label:'Offset desde donde corre la pendiente (m)',type:'num',show:isM('rasante'),hint:'0 = desde el eje.'},
+    {k:'sIni',label:'Progresiva inicial (m)',type:'num',show:isM('pendiente')},
+    {k:'zIni',label:'Cota inicial (m)',type:'num',show:isM('pendiente')},
+    {k:'pte',label:'Pendiente longitudinal (%)',type:'num',show:isM('pendiente'),hint:'+ sube, − baja en sentido de progresivas.'},
+    {k:'offDis',label:'Offset de diseño (m) – control horizontal',type:'num',show:isM('rasante','pendiente'),hint:'Distancia al eje del alineamiento del elemento. Vacío = no se controla.'},
+    {k:'cotaFija',label:'Cota de diseño (m)',type:'num',show:isM('fija')},
+    {k:'nDis',label:'Norte de diseño (opcional)',type:'num',show:isM('fija')},
+    {k:'eDis',label:'Este de diseño (opcional)',type:'num',show:isM('fija')},
+    {k:'puntosTxt',label:'Puntos de diseño: Nombre, Norte, Este, Cota  (o Nombre, Cota)',type:'textarea',show:isM('puntos'),ph:'P1,8338000.000,480000.000,12.450\nP2,12.600',hint:'Estación total: se compara con el punto de diseño más cercano, o con el nombre si el código trae sufijo (CD-03.F → FONDO). Nivelación: escriba el nombre en la columna "P. diseño".'},
+    {k:'progIni',label:'Prog. inicio (referencial)',type:'num'},{k:'progFin',label:'Prog. fin (referencial)',type:'num'},
+    {k:'lado',label:'Lado',type:'select',opts:[['',''],['IZQ','Izquierdo'],['DER','Derecho'],['EJE','Eje'],['AMB','Ambos']]},
+    {k:'tolV',label:'Tolerancia vertical ± (mm)',type:'num',hint:'Vacío = la del tipo'},{k:'tolH',label:'Tolerancia horizontal ± (mm)',type:'num',hint:'Vacío = la del tipo'},{k:'tolPend',label:'Tolerancia pendiente ± (%)',type:'num',hint:'Vacío = la del tipo'}];
+}
+function elForm(id){
+  const e=id?elById(id):{tipo:'PISTA',modo:'rasante'};
+  const o={...e,puntosTxt:(e.puntos||[]).map(p=>p.n!=null?`${p.nombre},${p.n},${p.e},${p.z}`:`${p.nombre},${p.z}`).join('\n')};
+  formModal(id?'Editar elemento '+e.codigo:'Nuevo elemento',elFields(),o,v=>{
+    v.codigo=v.codigo.trim().toUpperCase();const dup=elByCode(v.codigo);if(dup&&dup.id!==id){toast('Ya existe un elemento con ese código');return false;}
+    v.puntos=String(v.puntosTxt||'').split(/\r?\n/).map(l=>l.split(/[,;\t]+/).map(x=>x.trim())).filter(a=>a.length>=2&&a[0]).map(a=>a.length>=4?{nombre:a[0],n:num(a[1]),e:num(a[2]),z:num(a[3])}:{nombre:a[0],n:null,e:null,z:num(a[a.length-1])});
+    delete v.puntosTxt;
+    if(id)Object.assign(e,v);else S.elementos.push({...v,id:uid()});
+    if(!id)relinkCodes();save();render();});
+}
+function elDel(id){confirmar('¿Eliminar este elemento? Las mediciones quedarán sin asignar.',()=>{S.elementos=S.elementos.filter(e=>e.id!==id);
+  S.levantamientos.forEach(l=>l.puntos.forEach(p=>{if(p.elId===id)p.elId='';}));S.nivelaciones.forEach(n=>n.filas.forEach(r=>{if(r.elId===id)r.elId='';}));save();render();});}
+function relinkCodes(){S.levantamientos.forEach(l=>l.puntos.forEach(p=>{if(!p.elId){const e=elByCode(p.base);if(e)p.elId=e.id;}}));}
+function cogoAPuntos(){let n=0;
+  S.elementos.forEach(el=>{if(el.modo!=='puntos')return;const cod=el.codigo.toUpperCase();
+    const P=S.cogo.filter(c=>{const b=String(c.d).trim().split(/\s+/)[0].toUpperCase();return b===cod||b.startsWith(cod+'.');});
+    if(!P.length)return;el.puntos=P.map(c=>{const b=String(c.d).trim().split(/\s+/)[0];const i=b.indexOf('.');return{nombre:i>0?b.slice(i+1).toUpperCase():String(c.p),n:c.n,e:c.e,z:c.z};});n++;});
+  save();render();toast(n?`Puntos de diseño cargados en ${n} elemento(s)`:'Ningún punto COGO coincide con códigos de elementos en modo "puntos"');}
+
+/* ---------------- NIVELACIÓN ---------------- */
+function vNivelacion(){
+  if(curNiv&&S.nivelaciones.find(n=>n.id===curNiv))return vNivEdit();
+  const L=[...S.nivelaciones].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).map(nv=>{const c=nivCalc(nv);const nel=new Set(nv.filas.filter(r=>r.elId).map(r=>r.elId)).size;
+    return`<tr><td>${fmtDate(nv.fecha)}</td><td><b>${esc(nv.nombre)}</b></td><td class="n">${nv.filas.filter(r=>r.va||r.vi||r.vd).length}</td><td class="n">${nel}</td>
+    <td>${c.err==null?'<span class="muted">sin cierre</span>':`${f0(c.err*1000)} mm ${c.ok==null?'':c.ok?badge('OK'):badge('NC')}`}</td>
+    <td><button class="btn sm" onclick="curNiv='${nv.id}';render()">Abrir</button> <button class="btn sm sec" onclick="nivCsv('${nv.id}')">CSV</button> <button class="btn sm dan" onclick="nivDel('${nv.id}')">×</button></td></tr>`;}).join('');
+  return`<div class="card"><div class="row"><h2 class="sp">Libretas de nivelación (nivel automático)</h2><button class="btn" onclick="nivNew()">+ Nueva libreta</button></div>
+    <p class="muted">Método de altura instrumental. Primera fila: BM de partida con vista atrás. Puntos de cambio: vista adelante + nueva vista atrás en la misma fila. La última fila con vista adelante se compara con el BM de cierre.</p>
+    <div class="tw"><table class="t"><tr><th>Fecha</th><th>Libreta</th><th class="n">Lecturas</th><th class="n">Elementos</th><th>Cierre</th><th></th></tr>${L||'<tr><td colspan="6" class="muted">Sin libretas.</td></tr>'}</table></div></div>`;
+}
+function nivHeaderFields(){const bm=[['','(cota manual)'],...S.bms.map(b=>[b.id,`${b.nombre} (${f3(b.z)})`])];
+  return[{k:'nombre',label:'Nombre de la libreta',req:true,ph:'Nivelación sardineles cuadra 1'},{k:'fecha',label:'Fecha',type:'date'},
+  {k:'bmIni',label:'BM de partida',type:'select',opts:bm},{k:'cotaIniMan',label:'Cota de partida manual (m)',type:'num',show:o=>!o.bmIni},
+  {k:'bmFin',label:'BM de cierre',type:'select',opts:[['__none','(sin cierre)'],...bm]},{k:'cotaFinMan',label:'Cota de cierre manual (m)',type:'num',show:o=>o.bmFin===''},
+  {k:'distKm',label:'Distancia nivelada total (km)',type:'num',hint:'Para la tolerancia de cierre k·√K. Ej. 0.35'},
+  {k:'compensar',label:'Compensar error de cierre',type:'select',opts:[['1','Sí (proporcional por estación)'],['0','No']]},
+  {k:'operador',label:'Operador / nivelador'},{k:'clima',label:'Clima / observaciones'}];}
+function nivNew(){formModal('Nueva libreta de nivelación',nivHeaderFields(),{fecha:today(),bmIni:S.bms[0]?.id||'',bmFin:S.bms[0]?.id||'__none',compensar:'1',operador:S.proyecto.topografo},o=>{
+  const nv={...o,id:uid(),filas:Array.from({length:12},()=>({}))};const b=bmById(nv.bmIni);if(b)nv.filas[0].pto=b.nombre;
+  S.nivelaciones.push(nv);curNiv=nv.id;save();render();});}
+function nivEditHeader(){const nv=S.nivelaciones.find(n=>n.id===curNiv);formModal('Datos de la libreta',nivHeaderFields(),nv,o=>{Object.assign(nv,o);save();render();});}
+function nivDel(id){confirmar('¿Eliminar esta libreta de nivelación?',()=>{S.nivelaciones=S.nivelaciones.filter(n=>n.id!==id);save();render();});}
+function vNivEdit(){
+  const nv=S.nivelaciones.find(n=>n.id===curNiv);
+  const els=[['','—'],...[...S.elementos].sort((a,b)=>a.codigo.localeCompare(b.codigo,undefined,{numeric:true})).map(e=>[e.id,e.codigo])];
+  const dl=S.elementos.filter(e=>e.modo==='puntos').map(e=>`<datalist id="dl-${e.id}">${(e.puntos||[]).map(p=>`<option value="${esc(p.nombre)}">`).join('')}</datalist>`).join('');
+  const I=(i,k,cls='w7',im=true)=>`<input class="${cls}" ${im?'inputmode="decimal"':''} value="${esc(nv.filas[i][k])}" onchange="nivSet(${i},'${k}',this.value)">`;
+  const rows=nv.filas.map((r,i)=>`<tr>
+    <td class="muted">${i+1}</td><td>${I(i,'pto','w9',false)}</td><td>${I(i,'va')}</td><td>${I(i,'vi')}</td><td>${I(i,'vd')}</td>
+    <td class="n" id="nc${i}"></td>
+    <td><select class="w12" onchange="nivSet(${i},'elId',this.value,true)">${els.map(([v,l])=>`<option value="${v}" ${v===(r.elId||'')?'selected':''}>${esc(l)}</option>`).join('')}</select></td>
+    <td><input class="w7" value="${esc(r.dp)}" ${r.elId?`list="dl-${r.elId}"`:''} onchange="nivSet(${i},'dp',this.value)"></td>
+    <td>${I(i,'s')}</td><td>${I(i,'off','w5')}</td><td>${I(i,'zd')}</td>
+    <td class="n" id="nz${i}"></td><td class="n" id="nd${i}"></td><td id="ne${i}"></td>
+    <td>${I(i,'obs','w12',false)}</td><td><button class="btn sm dan" onclick="nivRow(${i})">×</button></td></tr>`).join('');
+  const bi=bmById(nv.bmIni),bf=bmById(nv.bmFin);
+  setTimeout(nivRecalc,0);
+  return`${dl}<div class="card"><div class="row"><button class="btn sec" onclick="curNiv=null;render()">← Libretas</button><h2 class="sp" style="margin:0">${esc(nv.nombre)} <span class="muted">${fmtDate(nv.fecha)}</span></h2>
+    <button class="btn sec" onclick="nivEditHeader()">Datos de libreta</button><button class="btn sec" onclick="nivCsv('${nv.id}')">Exportar CSV</button></div>
+    <p class="muted">Partida: <b>${bi?esc(bi.nombre):'manual'}</b> ${f3(nivCotaIni(nv))} · Cierre: <b>${nv.bmFin==='__none'?'sin cierre':bf?esc(bf.nombre):'manual'}</b> ${f3(nivCotaFin(nv))} · Distancia ${esc(nv.distKm||'—')} km · ${nv.compensar==='1'?'compensada':'sin compensar'}</p>
+    <div id="nivSum"></div>
+    <div class="tw"><table class="t"><tr><th>#</th><th>Punto</th><th>V. Atrás (+)</th><th>V. Inter.</th><th>V. Adel. (−)</th><th class="n">Cota</th><th>Elemento</th><th>P. diseño</th><th>Prog. (m)</th><th>Offset</th><th>Cota dis. manual</th><th class="n">Cota diseño</th><th class="n">Dif. (mm)</th><th>Estado</th><th>Obs.</th><th></th></tr>${rows}</table></div>
+    <div class="row" style="margin-top:10px"><button class="btn" onclick="nivAdd(1)">+ Fila</button><button class="btn sec" onclick="nivAdd(10)">+ 10 filas</button>
+    <span class="muted">Dif. (+) = campo por encima del diseño. "Cota dis. manual" reemplaza la cota calculada.</span></div></div>`;
+}
+function nivSet(i,k,v,rerender){const nv=S.nivelaciones.find(n=>n.id===curNiv);nv.filas[i][k]=v;save();MEMO={};if(rerender)render();else nivRecalc();}
+function nivAdd(n){const nv=S.nivelaciones.find(x=>x.id===curNiv);for(let i=0;i<n;i++)nv.filas.push({});save();render();}
+function nivRow(i){const nv=S.nivelaciones.find(x=>x.id===curNiv);nv.filas.splice(i,1);save();render();}
+function nivRecalc(){
+  const nv=S.nivelaciones.find(n=>n.id===curNiv);if(!nv||!$('#nivSum'))return;const c=nivCalc(nv);
+  nv.filas.forEach((r,i)=>{const o=c.out[i];$('#nc'+i).innerHTML=o.cc!=null?`<b>${f3(o.cc)}</b>`:'';
+    let z='',d='',e='';const el=r.elId&&elById(r.elId);
+    if(el&&o.cc!=null){const ev=evalMed({n:null,e:null,z:o.cc,s:num(r.s),off:num(r.off),dp:r.dp,zDisMan:num(r.zd)},el);z=f3(ev.zDis);d=dz(ev.dz);e=badge(ev.estado)+(ev.note?` <span class="muted">${esc(ev.note)}</span>`:'');}
+    $('#nz'+i).innerHTML=z;$('#nd'+i).innerHTML=d;$('#ne'+i).innerHTML=e;});
+  let h=`<div class="kpi"><div>Estaciones<b>${c.nSet}</b></div><div>Σ V.Atrás<b>${f3(c.sumVA)}</b></div><div>Σ V.Adelante<b>${f3(c.sumVD)}</b></div><div>ΣVA − ΣVD<b>${f3(c.sumVA-c.sumVD)}</b></div>`;
+  if(c.calcFin!=null)h+=`<div>Cota calculada cierre<b>${f3(c.calcFin)}</b></div>`;
+  if(c.err!=null)h+=`<div>Error de cierre<b>${f0(c.err*1000)} mm</b></div>`;
+  if(c.tol!=null)h+=`<div>Tolerancia<b>± ${(c.tol*1000).toFixed(1)} mm</b></div>`;
+  h+='</div>';
+  if(c.cotaIni==null)h+='<div class="alert bad">Defina la cota del BM de partida.</div>';
+  else if(c.err!=null&&c.ok===false)h+=`<div class="alert bad">⚠ Cierre fuera de tolerancia: ${f0(c.err*1000)} mm &gt; ± ${(c.tol*1000).toFixed(1)} mm. Repita la nivelación.</div>`;
+  else if(c.err!=null&&c.ok)h+=`<div class="alert ok">✔ Cierre dentro de tolerancia.${nv.compensar==='1'?' Cotas compensadas.':''}</div>`;
+  else if(c.err!=null&&c.tol==null)h+='<div class="alert">Ingrese la distancia nivelada (km) para evaluar el cierre.</div>';
+  $('#nivSum').innerHTML=h;
+}
+function nivCsv(id){const nv=S.nivelaciones.find(n=>n.id===id);MEMO={};const c=nivCalc(nv);
+  const rows=[['Libreta',nv.nombre],['Fecha',fmtDate(nv.fecha)],['Error cierre (mm)',c.err==null?'':(c.err*1000).toFixed(1)],['Tolerancia (mm)',c.tol==null?'':(c.tol*1000).toFixed(1)],[],
+    ['Punto','V.Atras','V.Inter','V.Adelante','Cota','Elemento','P.diseno','Prog','Offset','Cota diseno','Dif (mm)','Estado','Obs']];
+  nv.filas.forEach((r,i)=>{if(!r.va&&!r.vi&&!r.vd&&!r.pto)return;const o=c.out[i],el=r.elId&&elById(r.elId);let ev={};
+    if(el&&o.cc!=null)ev=evalMed({z:o.cc,s:num(r.s),off:num(r.off),dp:r.dp,zDisMan:num(r.zd)},el);
+    rows.push([r.pto,r.va,r.vi,r.vd,f3(o.cc),el?el.codigo:'',r.dp,r.s,r.off,f3(ev.zDis),ev.dz==null?'':Math.round(ev.dz),ev.estado?ESTADOS[ev.estado]:'',r.obs]);});
+  download(`Nivelacion_${nv.nombre.replace(/\W+/g,'_')}.csv`,csv(rows),'text/csv;charset=utf-8');}
+
+/* ---------------- ESTACIÓN TOTAL ---------------- */
+const ORDENES=[['auto','Detectar automáticamente'],['PNEZC','Punto, Norte, Este, Cota, Código'],['PENZC','Punto, Este, Norte, Cota, Código'],['PCNEZ','Punto, Código, Norte, Este, Cota'],['PCENZ','Punto, Código, Este, Norte, Cota'],['PNEZ','Punto, Norte, Este, Cota (sin código)'],['PENZ','Punto, Este, Norte, Cota (sin código)']];
+function isNum(t){return t!==''&&t!=null&&/^[-+]?\d*[.,]?\d+(e[-+]?\d+)?$/i.test(String(t).trim());}
+function parseGSI(lines){const pts=[];
+  lines.forEach(l=>{const p={p:'',n:null,e:null,z:null,c:''};
+    l.replace(/^\*/,'').trim().split(/\s+/).forEach(w=>{const m=w.match(/^\*?(\d{2})([\d.]{4})([+-])(\S+)$/);if(!m)return;const wi=m[1],u=m[2][3],sg=m[3]==='-'?-1:1,d=m[4];
+      if(wi==='11')p.p=d.replace(/^0+(?=.)/,'');else if(wi==='71')p.c=d.replace(/^0+(?=.)/,'');
+      else if(['81','82','83'].includes(wi)){const f={'0':1e-3,'1':3.048e-4,'6':1e-4,'7':3.048e-5,'8':1e-5}[u]??1e-3;const v=sg*parseInt(d,10)*f;if(wi==='81')p.e=v;else if(wi==='82')p.n=v;else p.z=v;}});
+    if(p.n!=null&&p.e!=null)pts.push(p);});
+  return{fmt:'Leica/GeoMax GSI',pts};}
+function autoOrder(rows){
+  const R=rows.filter(r=>r.filter(isNum).length>=3).slice(0,200);if(!R.length)return null;
+  const nc=Math.max(...R.map(r=>r.length)),stat=[];
+  for(let j=0;j<nc;j++){const v=R.map(r=>r[j]);const nums=v.filter(isNum).map(x=>Math.abs(num(x)));stat.push({j,frac:nums.length/R.length,avg:nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:0});}
+  const map=new Array(nc).fill('');map[0]='P';
+  const numc=stat.filter(s=>s.j>0&&s.frac>0.9);if(numc.length<3)return null;
+  const big=numc.filter(s=>s.avg>=1e6),mid=numc.filter(s=>s.avg>=1e5&&s.avg<1e6);
+  if(big.length!==1||mid.length!==1)return null;
+  map[big[0].j]='N';map[mid[0].j]='E';
+  const rest=numc.filter(s=>s!==big[0]&&s!==mid[0]).sort((a,b)=>Math.abs(a.j-mid[0].j)-Math.abs(b.j-mid[0].j));
+  if(rest.length)map[rest[0].j]='Z';
+  const cc=stat.find(s=>s.j>0&&!map[s.j]&&s.frac<0.9);if(cc)map[cc.j]='C';
+  return map;
+}
+function parseET(text,order){
+  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(lines.filter(l=>/(^|\s|\*)(11|81|82)[\d.]{4}[+-]\S+/.test(l)).length>lines.length/2)return parseGSI(lines);
+  const split=l=>l.includes('\t')?l.split('\t'):l.includes(';')?l.split(';'):l.includes(',')?l.split(','):l.split(/\s+/);
+  const rows=lines.map(l=>split(l).map(t=>t.trim().replace(/^"|"$/g,'')));
+  let map,fmt;
+  if(order==='auto'){map=autoOrder(rows);fmt=map?'Texto delimitado (columnas detectadas: '+map.filter(Boolean).join('')+')':null;
+    if(!map){map='PNEZC'.split('');fmt='Texto delimitado – no se pudo detectar (coordenadas locales). Se asume P,N,E,Z,C: elija el orden manualmente.';}}
+  else{map=order.split('');fmt='Texto delimitado ('+order+')';}
+  const pts=[];
+  rows.forEach(r=>{const p={p:'',n:null,e:null,z:null,c:''};const extra=[];
+    r.forEach((t,j)=>{const k=map[j];if(k==='P')p.p=t;else if(k==='N')p.n=num(t);else if(k==='E')p.e=num(t);else if(k==='Z')p.z=num(t);else if(k==='C')p.c=t;else if(j>=map.length&&t)extra.push(t);});
+    if(extra.length&&map.includes('C'))p.c=[p.c,...extra].filter(Boolean).join(' ');
+    if(p.n!=null&&p.e!=null&&isNum(r[map.indexOf('N')]))pts.push(p);});
+  return{fmt,pts};
+}
+function codeParts(c){const b=String(c||'').trim().split(/\s+/)[0].toUpperCase();const i=b.indexOf('.');return i>0?{base:b.slice(0,i),suf:b.slice(i+1)}:{base:b,suf:''};}
+function etFile(inp){readFile(inp,(t,name)=>{pendingET={text:t,name};render();});}
+function etImport(){const r=parseET(pendingET.text,etOrder);if(!r.pts.length){toast('No se encontraron puntos');return;}
+  const lv={id:uid(),nombre:$('#etNom').value||pendingET.name,fecha:$('#etFec').value||today(),archivo:pendingET.name,estacion:$('#etEst').value,
+    puntos:r.pts.map(p=>{const cp=codeParts(p.c);const e=elByCode(cp.base);return{...p,base:cp.base,suf:cp.suf,elId:e?e.id:''};})};
+  S.levantamientos.push(lv);pendingET=null;curLev=lv.id;save();render();
+  toast(`${lv.puntos.length} puntos importados, ${lv.puntos.filter(p=>p.elId).length} asignados por código`);}
+function vET(){
+  if(curLev&&S.levantamientos.find(l=>l.id===curLev))return vLevEdit();
+  let prev='';
+  if(pendingET){const r=parseET(pendingET.text,etOrder);
+    prev=`<h3>Vista previa – ${esc(pendingET.name)}</h3><p class="muted">Formato: <b>${esc(r.fmt)}</b> · ${r.pts.length} puntos válidos</p>
+    <div class="grid"><label class="f">Orden de columnas<select onchange="etOrder=this.value;render()">${ORDENES.map(([v,l])=>`<option value="${v}" ${v===etOrder?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="f">Nombre del levantamiento<input id="etNom" value="${esc(pendingET.name.replace(/\.[^.]+$/,''))}"></label><label class="f">Fecha<input id="etFec" type="date" value="${today()}"></label>
+    <label class="f">Estación / BM de orientación<input id="etEst" placeholder="EST: BM-01 · Ref: BM-02"></label></div>
+    <div class="tw" style="max-height:300px;margin-top:8px"><table class="t"><tr><th>Punto</th><th class="n">Norte</th><th class="n">Este</th><th class="n">Cota</th><th>Código</th><th>Elemento</th></tr>
+    ${r.pts.slice(0,25).map(p=>{const e=elByCode(codeParts(p.c).base);return`<tr><td>${esc(p.p)}</td><td class="n">${f3(p.n)}</td><td class="n">${f3(p.e)}</td><td class="n">${f3(p.z)}</td><td>${esc(p.c)}</td><td>${e?esc(e.codigo):'<span class="muted">—</span>'}</td></tr>`;}).join('')}</table></div>
+    <div class="row" style="margin-top:10px"><button class="btn acc" onclick="etImport()">Importar ${r.pts.length} puntos</button><button class="btn sec" onclick="pendingET=null;render()">Cancelar</button></div>`;}
+  const L=[...S.levantamientos].sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')).map(l=>`<tr><td>${fmtDate(l.fecha)}</td><td><b>${esc(l.nombre)}</b></td><td>${esc(l.archivo)}</td><td class="n">${l.puntos.length}</td><td class="n">${l.puntos.filter(p=>p.elId).length}</td>
+    <td><button class="btn sm" onclick="curLev='${l.id}';render()">Abrir</button> <button class="btn sm dan" onclick="levDel('${l.id}')">×</button></td></tr>`).join('');
+  return`<div class="card"><h2>Importar levantamiento – estación total</h2>
+    <p class="muted"><b>GeoMax Zipp20R:</b> en el equipo exporte el trabajo como <b>coordenadas</b> (Punto, Norte/Este, Cota, Código) en <code>.txt/.csv</code> a USB y cópielo a la tablet. También se lee formato GSI (.gsi). En campo, digite como <b>código</b> del punto el código del elemento (ej. <code>VER-02</code>, <code>CD-03.F</code>).</p>
+    <input type="file" accept=".txt,.csv,.gsi,.dat,.asc,text/plain" onchange="etFile(this)" style="max-width:380px">${prev}</div>
+  <div class="card"><h2>Levantamientos</h2><div class="tw"><table class="t"><tr><th>Fecha</th><th>Nombre</th><th>Archivo</th><th class="n">Puntos</th><th class="n">Asignados</th><th></th></tr>${L||'<tr><td colspan="6" class="muted">Sin levantamientos.</td></tr>'}</table></div></div>`;
+}
+function levDel(id){confirmar('¿Eliminar este levantamiento?',()=>{S.levantamientos=S.levantamientos.filter(l=>l.id!==id);save();render();});}
+function levCodes(lv){const m={};lv.puntos.forEach(p=>{const k=p.base||'(sin código)';(m[k]=m[k]||[]).push(p);});return Object.keys(m).sort().map(k=>({k,pts:m[k]}));}
+function levMap(i,v){const lv=S.levantamientos.find(l=>l.id===curLev);levCodes(lv)[i].pts.forEach(p=>p.elId=v);save();render();}
+function levPt(i,v){const lv=S.levantamientos.find(l=>l.id===curLev);lv.puntos[i].elId=v;save();render();}
+function vLevEdit(){
+  const lv=S.levantamientos.find(l=>l.id===curLev);
+  const els=[['','— sin asignar —'],...[...S.elementos].sort((a,b)=>a.codigo.localeCompare(b.codigo,undefined,{numeric:true})).map(e=>[e.id,e.codigo+' · '+tipoName(e.tipo)])];
+  const opt=v=>els.map(([k,l])=>`<option value="${k}" ${k===(v||'')?'selected':''}>${esc(l)}</option>`).join('');
+  const codes=levCodes(lv).map((c,i)=>{const ids=[...new Set(c.pts.map(p=>p.elId))];return`<tr><td><b>${esc(c.k)}</b></td><td class="n">${c.pts.length}</td><td><select class="w12" style="width:260px" onchange="levMap(${i},this.value)">${ids.length>1?'<option selected>(varios)</option>':''}${opt(ids.length===1?ids[0]:'_')}</select></td></tr>`;}).join('');
+  const MAX=1500;
+  const rows=lv.puntos.slice(0,MAX).map((p,i)=>{const el=p.elId&&elById(p.elId);let ev=null;if(el)ev=evalMed({n:p.n,e:p.e,z:p.z,dp:p.suf},el);
+    return`<tr><td>${esc(p.p)}</td><td class="n">${f3(p.n)}</td><td class="n">${f3(p.e)}</td><td class="n">${f3(p.z)}</td><td>${esc(p.c)}</td>
+    <td><select style="width:190px" onchange="levPt(${i},this.value)">${opt(p.elId)}</select></td>
+    <td class="n">${ev?fmtProg(ev.s):''}</td><td class="n">${ev?f3(ev.off,2):''}</td><td>${ev?esc(ev.dp):''}</td><td class="n">${ev?f3(ev.zDis):''}</td><td class="n">${ev?dz(ev.dz):''}</td><td class="n">${ev?dz(ev.dH):''}</td><td>${ev?badge(ev.estado)+(ev.note?` <span class="muted">${esc(ev.note)}</span>`:''):''}</td></tr>`;}).join('');
+  return`<div class="card"><div class="row"><button class="btn sec" onclick="curLev=null;render()">← Levantamientos</button><h2 class="sp" style="margin:0">${esc(lv.nombre)} <span class="muted">${fmtDate(lv.fecha)} · ${esc(lv.archivo)}</span></h2></div>
+    ${lv.estacion?`<p class="muted">Estación: ${esc(lv.estacion)}</p>`:''}
+    <h3>Asignación por código</h3><p class="muted">Asigne cada código de campo a un elemento. Los puntos sin elemento (estaciones, referencias, detalles) se ignoran en el control.</p>
+    <div class="tw" style="max-height:260px"><table class="t"><tr><th>Código</th><th class="n">Puntos</th><th>Elemento</th></tr>${codes}</table></div>
+    <h3>Puntos (${lv.puntos.length})</h3>${lv.puntos.length>MAX?`<p class="muted">Se muestran los primeros ${MAX}.</p>`:''}
+    <div class="tw"><table class="t"><tr><th>Punto</th><th class="n">Norte</th><th class="n">Este</th><th class="n">Cota</th><th>Código</th><th>Elemento</th><th class="n">Prog.</th><th class="n">Offset</th><th>P.dis.</th><th class="n">Cota diseño</th><th class="n">ΔZ (mm)</th><th class="n">ΔH (mm)</th><th>Estado</th></tr>${rows}</table></div></div>`;
+}
+
+/* ---------------- CONTROL ---------------- */
+function resTable(res,showSrc=true){
+  return`<div class="tw"><table class="t"><tr>${showSrc?'<th>Fuente</th>':''}<th>Punto</th><th class="n">Norte</th><th class="n">Este</th><th class="n">Prog.</th><th class="n">Offset</th><th>P.dis.</th><th class="n">Cota diseño</th><th class="n">Cota campo</th><th class="n">ΔZ (mm)</th><th class="n">ΔH (mm)</th><th>Estado</th></tr>
+  ${res.map(r=>`<tr>${showSrc?`<td class="muted">${r.src} · ${esc(r.srcName)}</td>`:''}<td><b>${esc(r.pto)}</b></td><td class="n">${f3(r.n)}</td><td class="n">${f3(r.e)}</td><td class="n">${fmtProg(r.s)}</td><td class="n">${f3(r.off,2)}</td><td>${esc(r.dp)}</td><td class="n">${f3(r.zDis)}</td><td class="n">${f3(r.z)}</td><td class="n">${dz(r.dz)}</td><td class="n">${dz(r.dH)}</td><td>${badge(r.estado)}${r.note?` <span class="muted">${esc(r.note)}</span>`:''}</td></tr>`).join('')||'<tr><td colspan="12" class="muted">Sin mediciones asignadas a este elemento.</td></tr>'}</table></div>`;}
+function slopeTable(sl){if(!sl.length)return'';
+  return`<h3>Pendientes entre puntos consecutivos</h3><div class="tw"><table class="t"><tr><th>De</th><th>A</th><th class="n">Dist. (m)</th><th class="n">Pend. campo (%)</th><th class="n">Pend. diseño (%)</th><th class="n">Dif. (%)</th><th>Estado</th></tr>
+  ${sl.map(s=>`<tr><td>${esc(s.de)}</td><td>${esc(s.a)}</td><td class="n">${f3(s.ds,2)}</td><td class="n">${f3(s.pm,2)}</td><td class="n">${f3(s.pd,2)}</td><td class="n">${f3(s.df,2)}</td><td>${badge(s.estado)}</td></tr>`).join('')}</table></div>`;}
+function vControl(){
+  const opts=[...S.elementos].sort((a,b)=>a.codigo.localeCompare(b.codigo,undefined,{numeric:true}));
+  let body='';
+  if(ctrlEl&&elById(ctrlEl)){const el=elById(ctrlEl);const{res,sl,sum}=resultsOf(el);
+    const tv=tolOf(el,'tolV'),th=tolOf(el,'tolH'),tp=tolOf(el,'tolPend');
+    body=`<div class="card"><div class="row"><h2 class="sp">${esc(el.codigo)} – ${esc(tipoName(el.tipo))} <span class="muted">${esc(el.nombre)}</span></h2>
+      <button class="btn sec" onclick="elForm('${el.id}')">Editar elemento</button><button class="btn sec" onclick="ctrlCsv('${el.id}')">CSV</button><button class="btn acc" onclick="protoForm('${el.id}')">Generar protocolo</button></div>
+      <p class="muted">Tolerancias: vertical ${tv!=null?'± '+tv+' mm':'—'} · horizontal ${th!=null?'± '+th+' mm':'—'} · pendiente ${tp!=null?'± '+tp+' %':'—'}</p>
+      <div class="kpi"><div>Puntos<b>${sum.n}</b></div><div>Conformes<b style="color:var(--ok)">${sum.OK+sum.LIM}</b></div><div>No conformes<b style="color:var(--nc)">${sum.NC}</b></div><div>Sin tolerancia/diseño<b>${sum.ST+sum.NA}</b></div><div>Máx. ΔZ<b>${f0(sum.mz)} mm</b></div><div>Máx. ΔH<b>${f0(sum.mh)} mm</b></div><div>Resultado<b>${sum.resultado}</b></div></div>
+      ${tv==null&&th==null?'<div class="alert">Este elemento no tiene tolerancias definidas: defina las del tipo en la pestaña Elementos.</div>':''}
+      ${resTable(res)}${slopeTable(sl)}</div>`;}
+  else{const rows=opts.map(el=>{const{sum}=resultsOf(el);if(!sum.n)return'';
+      return`<tr><td><b>${esc(el.codigo)}</b></td><td>${esc(tipoName(el.tipo))}</td><td>${esc(el.nombre)}</td><td class="n">${sum.n}</td><td class="n">${sum.OK+sum.LIM}</td><td class="n">${sum.NC}</td><td class="n">${sum.ST+sum.NA}</td><td class="n">${f0(sum.mz)}</td><td>${sum.resultado}</td><td><button class="btn sm" onclick="ctrlEl='${el.id}';render()">Ver</button></td></tr>`;}).join('');
+    body=`<div class="card"><h2>Resumen general</h2><div class="tw"><table class="t"><tr><th>Código</th><th>Tipo</th><th>Descripción</th><th class="n">Puntos</th><th class="n">Conf.</th><th class="n">No conf.</th><th class="n">S/T</th><th class="n">Máx ΔZ (mm)</th><th>Resultado</th><th></th></tr>${rows||'<tr><td colspan="10" class="muted">Aún no hay mediciones asignadas a elementos.</td></tr>'}</table></div></div>`;}
+  return`<div class="card"><div class="row"><label class="f sp">Elemento<select onchange="ctrlEl=this.value;render()"><option value="">— Resumen general —</option>${opts.map(e=>`<option value="${e.id}" ${e.id===ctrlEl?'selected':''}>${esc(e.codigo)} · ${esc(tipoName(e.tipo))} · ${esc(e.nombre)}</option>`).join('')}</select></label></div></div>${body}`;
+}
+function ctrlCsv(id){const el=elById(id);const{res}=resultsOf(el);
+  download(`Control_${el.codigo}.csv`,csv([['Elemento','Tipo','Fuente','Punto','Norte','Este','Prog','Offset','P.diseno','Cota diseno','Cota campo','DZ (mm)','DH (mm)','Estado'],
+    ...res.map(r=>[el.codigo,tipoName(el.tipo),r.src+' '+r.srcName,r.pto,f3(r.n),f3(r.e),f3(r.s,2),f3(r.off,3),r.dp,f3(r.zDis),f3(r.z),r.dz==null?'':Math.round(r.dz),r.dH==null?'':Math.round(r.dH),ESTADOS[r.estado]])]),'text/csv;charset=utf-8');}
+
+/* ---------------- PROTOCOLOS ---------------- */
+function protoPick(){const els=[...S.elementos].sort((a,b)=>a.codigo.localeCompare(b.codigo,undefined,{numeric:true}));
+  if(!els.length){toast('Primero cree elementos');return;}
+  const d=modal('Nuevo protocolo – elegir elemento',`<label class="f">Elemento<select id="ppEl">${els.map(e=>`<option value="${e.id}">${esc(e.codigo)} · ${esc(tipoName(e.tipo))} · ${esc(e.nombre)}</option>`).join('')}</select></label>`,
+  [{t:'Cancelar',cls:'sec'},{t:'Continuar',fn:d=>{const id=d.querySelector('#ppEl').value;setTimeout(()=>protoForm(id),50);}}]);}
+function protoForm(elId,pid){
+  const el=elById(elId),p=pid?S.protocolos.find(x=>x.id===pid):null;
+  const fu=fuentesOf(elId);const bmsUsed=new Set();S.nivelaciones.forEach(nv=>{if(nv.filas.some(r=>r.elId===elId)){if(nv.bmIni)bmsUsed.add(nv.bmIni);if(nv.bmFin&&nv.bmFin!=='__none')bmsUsed.add(nv.bmFin);}});
+  const ub=[el.progIni||el.progFin?`Prog. ${fmtProg(num(el.progIni))} – ${fmtProg(num(el.progFin))}`:'',el.lado?'Lado '+el.lado:''].filter(Boolean).join(', ');
+  const o=p?{...p.form}:{fecha:today(),actividad:'',capa:el.capa||'',ubicacion:ub,fuentes:fu.map(f=>f[0]).join(','),bms:[...bmsUsed].join(','),obs:'',conclusionManual:''};
+  formModal((p?'Editar protocolo ':'Nuevo protocolo – ')+el.codigo,[
+    {k:'fecha',label:'Fecha del control',type:'date'},{k:'actividad',label:'Partida / actividad',ph:'02.03 Sardinel peraltado f\'c=175 kg/cm²'},
+    {k:'capa',label:'Capa / etapa'},{k:'ubicacion',label:'Ubicación (tramo, calle, progresivas)',full:true},
+    {k:'fuentes',label:'Mediciones a incluir',type:'checks',opts:fu},
+    {k:'bms',label:'BMs / puntos de control utilizados',type:'checks',opts:S.bms.map(b=>[b.id,`${b.nombre} (${f3(b.z)})`])},
+    {k:'obs',label:'Observaciones',type:'textarea',rows:3},
+    {k:'conclusionManual',label:'Conclusión (vacío = automática según resultados)',type:'textarea',rows:2}],o,f=>{
+    const fs=f.fuentes?f.fuentes.split(','):[];const{res,sl,sum}=resultsOf(el,fs);
+    const snap={form:f,el:JSON.parse(JSON.stringify(el)),tol:{v:tolOf(el,'tolV'),h:tolOf(el,'tolH'),p:tolOf(el,'tolPend')},res,sl,sum,
+      metodos:[...new Set(res.map(r=>r.src))],bmsInfo:(f.bms?f.bms.split(','):[]).map(bmById).filter(Boolean).map(b=>({...b})),
+      proyecto:{...S.proyecto},nivel:(()=>{const nvs=fs.filter(x=>x.startsWith('NIV:')).map(x=>S.nivelaciones.find(n=>'NIV:'+n.id===x)).filter(Boolean);return nvs.map(nv=>{const c=nivCalc(nv);return{nombre:nv.nombre,err:c.err,tol:c.tol,ok:c.ok,K:c.K};});})(),
+      generado:new Date().toLocaleString()};
+    if(p)Object.assign(p,snap);else S.protocolos.push({id:uid(),numero:'PCT-'+String(S.seqProt++).padStart(4,'0'),elId,...snap});
+    save();if(TAB!=='protocolos'){TAB='protocolos';}render();toast('Protocolo guardado');});
+}
+function vProtocolos(){
+  const L=[...S.protocolos].reverse().map(p=>`<tr><td><b>${p.numero}</b></td><td>${fmtDate(p.form.fecha)}</td><td>${esc(p.el.codigo)}</td><td>${esc(tipoName(p.el.tipo))}</td><td>${esc(p.form.actividad)}</td><td class="n">${p.sum.n}</td>
+    <td><span class="badge b-${p.sum.resultado==='NO CONFORME'?'NC':p.sum.resultado==='CONFORME'?'OK':'ST'}">${p.sum.resultado}</span></td>
+    <td><button class="btn sm acc" onclick="protoPrint('${p.id}')">Imprimir / PDF</button> <button class="btn sm sec" onclick="protoForm('${p.elId}','${p.id}')">Editar / actualizar</button> <button class="btn sm dan" onclick="protoDel('${p.id}')">×</button></td></tr>`).join('');
+  return`<div class="card"><div class="row"><h2 class="sp">Protocolos de control topográfico</h2><button class="btn" onclick="protoPick()">+ Nuevo protocolo</button></div>
+    <p class="muted">El protocolo guarda una copia de los resultados al momento de generarlo. "Editar / actualizar" recalcula con las mediciones actuales. Para PDF: Imprimir → "Guardar como PDF".</p>
+    <div class="tw"><table class="t"><tr><th>N°</th><th>Fecha</th><th>Elemento</th><th>Tipo</th><th>Partida</th><th class="n">Puntos</th><th>Resultado</th><th></th></tr>${L||'<tr><td colspan="8" class="muted">Sin protocolos.</td></tr>'}</table></div></div>`;
+}
+function protoDel(id){confirmar('¿Eliminar este protocolo?',()=>{S.protocolos=S.protocolos.filter(p=>p.id!==id);save();render();});}
+function protoHtml(p){
+  const P=p.proyecto,el=p.el,sm=p.sum,f=p.form,logo=src=>src?`<img src="${src}" style="max-height:52px;max-width:130px">`:'';
+  const met=p.metodos.map(m=>m==='NIV'?'Nivelación geométrica (nivel automático)':'Radiación con estación total').join(' / ')||'—';
+  const eq=[];if(p.metodos.includes('NIV')||!p.metodos.length)eq.push(['Nivel automático',P.nivelMarca,P.nivelSerie,P.nivelCert]);if(p.metodos.includes('ET')||!p.metodos.length)eq.push(['Estación total',P.etMarca,P.etSerie,P.etCert]);
+  const tl=v=>v==null?'No definida':'± '+v;
+  const concl=f.conclusionManual||(sm.resultado==='CONFORME'?`Los ${sm.n} puntos controlados se encuentran dentro de las tolerancias establecidas. Se da conformidad topográfica al elemento.`:
+    sm.resultado==='NO CONFORME'?`Se registran ${sm.NC} observación(es) fuera de tolerancia. El elemento NO es conforme; corregir y volver a controlar.`:'No se evaluó la conformidad por no contar con tolerancias definidas.');
+  const resRows=p.res.map((r,i)=>`<tr><td class="c">${i+1}</td><td class="c">${esc(r.pto)}</td><td class="n">${f3(r.n)}</td><td class="n">${f3(r.e)}</td><td class="c">${fmtProg(r.s)}</td><td class="n">${f3(r.off,2)}</td><td class="n">${f3(r.zDis)}</td><td class="n">${f3(r.z)}</td><td class="n">${f0(r.dz)}</td><td class="n">${f0(r.dH)}</td><td class="c ${r.estado==='NC'?'nc':''}">${r.estado==='NC'?'NO CONF.':r.estado==='OK'||r.estado==='LIM'?'CONF.':r.estado==='ST'?'S/T':'—'}</td></tr>`).join('');
+  return`<div class="pr">
+  <table><tr><td style="width:18%;text-align:center">${logo(P.logoEnt)}</td>
+    <td style="text-align:center"><div class="pt">PROTOCOLO DE CONTROL TOPOGRÁFICO</div><div style="font-size:11px;margin-top:2px">${esc(tipoName(el.tipo)).toUpperCase()}</div></td>
+    <td style="width:18%;text-align:center">${logo(P.logoCon)}</td>
+    <td style="width:17%;font-size:9.5px"><b>N°:</b> ${p.numero}<br><b>Fecha:</b> ${fmtDate(f.fecha)}<br><b>Revisión:</b> 0<br><b>Página:</b> 1</td></tr></table>
+  <div class="sec">1. DATOS GENERALES</div>
+  <table><tr><td class="lb">Obra</td><td colspan="3">${esc(P.obra)}</td></tr>
+    <tr><td class="lb">Entidad</td><td>${esc(P.entidad)}</td><td class="lb">CUI / Código</td><td>${esc(P.cui)}</td></tr>
+    <tr><td class="lb">Contratista</td><td>${esc(P.contratista)}</td><td class="lb">Supervisión</td><td>${esc(P.supervision)}</td></tr>
+    <tr><td class="lb">Ubicación</td><td colspan="3">${esc(P.ubicacion)}</td></tr></table>
+  <div class="sec">2. ELEMENTO CONTROLADO</div>
+  <table><tr><td class="lb">Elemento</td><td>${esc(tipoName(el.tipo))}</td><td class="lb">Código</td><td>${esc(el.codigo)}</td></tr>
+    <tr><td class="lb">Descripción</td><td colspan="3">${esc(el.nombre)}</td></tr>
+    <tr><td class="lb">Partida / actividad</td><td>${esc(f.actividad)}</td><td class="lb">Capa / etapa</td><td>${esc(f.capa)}</td></tr>
+    <tr><td class="lb">Ubicación</td><td colspan="3">${esc(f.ubicacion)}</td></tr>
+    <tr><td class="lb">Método de control</td><td colspan="3">${met}</td></tr></table>
+  <div class="sec">3. EQUIPOS Y PUNTOS DE CONTROL</div>
+  <table><tr><th>Equipo</th><th>Marca / modelo</th><th>N° serie</th><th>Calibración vigente hasta</th></tr>${eq.map(e=>`<tr><td>${e[0]}</td><td>${esc(e[1])}</td><td>${esc(e[2])}</td><td>${esc(e[3])}</td></tr>`).join('')}</table>
+  <table><tr><th>BM / punto de control</th><th>Norte</th><th>Este</th><th>Cota</th><th>Descripción</th></tr>${p.bmsInfo.map(b=>`<tr><td class="c">${esc(b.nombre)}</td><td class="n">${f3(b.n)}</td><td class="n">${f3(b.e)}</td><td class="n">${f3(b.z)}</td><td>${esc(b.desc)}</td></tr>`).join('')||'<tr><td colspan="5" class="c">—</td></tr>'}</table>
+  ${p.nivel.length?`<table><tr><th>Nivelación</th><th>Distancia (km)</th><th>Error de cierre (mm)</th><th>Tolerancia (mm)</th><th>Cierre</th></tr>${p.nivel.map(n=>`<tr><td>${esc(n.nombre)}</td><td class="c">${n.K??'—'}</td><td class="c">${n.err==null?'—':f0(n.err*1000)}</td><td class="c">${n.tol==null?'—':'± '+(n.tol*1000).toFixed(1)}</td><td class="c">${n.ok==null?'—':n.ok?'CONFORME':'<span class="nc">NO CONFORME</span>'}</td></tr>`).join('')}</table>`:''}
+  <div class="sec">4. TOLERANCIAS APLICADAS</div>
+  <table><tr><td class="lb">Vertical (mm)</td><td>${tl(p.tol.v)}</td><td class="lb">Horizontal (mm)</td><td>${tl(p.tol.h)}</td><td class="lb">Pendiente (%)</td><td>${tl(p.tol.p)}</td></tr></table>
+  <div class="sec">5. RESULTADOS DEL CONTROL</div>
+  <table><thead><tr><th>N°</th><th>Punto</th><th>Norte</th><th>Este</th><th>Progresiva</th><th>Offset (m)</th><th>Cota diseño</th><th>Cota campo</th><th>ΔZ (mm)</th><th>ΔH (mm)</th><th>Estado</th></tr></thead><tbody>${resRows||'<tr><td colspan="11" class="c">Sin mediciones</td></tr>'}</tbody></table>
+  <div style="font-size:8.5px">ΔZ (+) campo sobre diseño; (−) campo bajo diseño. ΔH: desviación horizontal respecto al alineamiento/posición de diseño.</div>
+  ${p.sl.length?`<table><thead><tr><th>De</th><th>A</th><th>Distancia (m)</th><th>Pendiente campo (%)</th><th>Pendiente diseño (%)</th><th>Diferencia (%)</th><th>Estado</th></tr></thead><tbody>${p.sl.map(s=>`<tr><td class="c">${esc(s.de)}</td><td class="c">${esc(s.a)}</td><td class="n">${f3(s.ds,2)}</td><td class="n">${f3(s.pm,2)}</td><td class="n">${f3(s.pd,2)}</td><td class="n">${f3(s.df,2)}</td><td class="c ${s.estado==='NC'?'nc':''}">${s.estado==='NC'?'NO CONF.':s.estado==='OK'||s.estado==='LIM'?'CONF.':'S/T'}</td></tr>`).join('')}</tbody></table>`:''}
+  <div class="sec">6. RESUMEN Y CONCLUSIÓN</div>
+  <table><tr><td class="lb">Puntos controlados</td><td class="c">${sm.n}</td><td class="lb">Conformes</td><td class="c">${sm.OK+sm.LIM}</td><td class="lb">No conformes</td><td class="c">${sm.NC}</td></tr>
+    <tr><td class="lb">Máx. ΔZ (mm)</td><td class="c">${f0(sm.mz)||'—'}</td><td class="lb">Máx. ΔH (mm)</td><td class="c">${f0(sm.mh)||'—'}</td><td class="lb">RESULTADO</td><td class="res ${sm.resultado==='NO CONFORME'?'nc':''}">${sm.resultado}</td></tr>
+    <tr><td class="lb">Conclusión</td><td colspan="5">${esc(concl)}</td></tr>
+    <tr><td class="lb">Observaciones</td><td colspan="5" style="height:34px">${esc(f.obs).replace(/\n/g,'<br>')}</td></tr></table>
+  <div class="sec">7. FIRMAS</div>
+  <table class="firma"><tr><td>____________________________<br><b>TOPÓGRAFO</b><br>${esc(P.topografo)}</td><td>____________________________<br><b>ING. RESIDENTE</b><br>${esc(P.residente)}</td><td>____________________________<br><b>ING. SUPERVISOR</b><br>${esc(P.supervisor)}</td></tr></table>
+  <div style="font-size:8px;color:#555;text-align:right">Generado: ${esc(p.generado)} · Control Topográfico de Obra</div></div>`;
+}
+function protoPrint(id){const p=S.protocolos.find(x=>x.id===id);$('#printArea').innerHTML=protoHtml(p);const t=document.title;document.title=p.numero+'_'+p.el.codigo;
+  setTimeout(()=>{window.print();document.title=t;},100);}
+
+/* ---------------- DATOS ---------------- */
+function vDatos(){
+  const kb=Math.round((localStorage.getItem(KEY)||'').length/1024);
+  return`<div class="card"><h2>Respaldo</h2><p class="muted">Los datos se guardan sólo en esta tablet (navegador). Exporte un respaldo al final de cada día y guárdelo en la PC / nube. Uso actual: <b>${kb} KB</b> (límite aprox. 5 000 KB).</p>
+    <div class="row"><button class="btn acc" onclick="backup()">Descargar respaldo (.json)</button><label class="btn sec">Restaurar respaldo<input type="file" accept=".json" style="display:none" onchange="readFile(this,restore)"></label></div></div>
+  <div class="card"><h2>Exportar a Civil 3D / Excel</h2>
+    <div class="row"><button class="btn" onclick="expPNEZD()">Puntos medidos → Civil 3D (PNEZD .csv)</button><button class="btn sec" onclick="expTodo()">Resultados de control (todos los elementos) .csv</button></div>
+    <p class="muted">En Civil 3D: <i>Insertar → Puntos desde archivo</i>, formato <b>PNEZD (delimitado por comas)</b>. La descripción lleva el código del elemento y el punto original.</p></div>
+  <div class="card"><h2>Instalar en la tablet</h2><p class="muted">Abra esta página en Chrome → menú ⋮ → <b>Agregar a pantalla principal / Instalar app</b>. Después funciona sin internet.</p></div>
+  <div class="card"><h2>Zona de peligro</h2><button class="btn dan" onclick="confirmar('Se borrarán TODOS los datos de esta tablet. ¿Ya descargó un respaldo?',()=>{S=blank();save();render();})">Borrar todos los datos</button></div>`;
+}
+function backup(){const d=new Date().toISOString().slice(0,16).replace(/[-:T]/g,'');download(`CTO_respaldo_${d}.json`,JSON.stringify(S),'application/json');}
+function restore(t){try{const o=JSON.parse(t);if(!o.v||!o.elementos)throw 0;confirmar('Se reemplazarán los datos actuales por el respaldo. ¿Continuar?',()=>{localStorage.setItem(KEY,t);S=load();render();toast('Respaldo restaurado');});}catch(e){alert('Archivo de respaldo no válido.');}}
+function expPNEZD(){let n=num(prompt('Número inicial de punto para Civil 3D:','10000'))||10000;const rows=[];
+  S.levantamientos.forEach(l=>l.puntos.forEach(p=>{const el=p.elId&&elById(p.elId);rows.push([n++,f3(p.n),f3(p.e),f3(p.z),((el?el.codigo:p.c)||'SC')+'_'+p.p]);}));
+  if(!rows.length){toast('No hay puntos de estación total');return;}download('CTO_puntos_PNEZD.csv',csv(rows,false),'text/csv');}
+function expTodo(){const rows=[['Elemento','Tipo','Descripcion','Fuente','Punto','Norte','Este','Prog','Offset','Cota diseno','Cota campo','DZ (mm)','DH (mm)','Estado']];
+  S.elementos.forEach(el=>{resultsOf(el).res.forEach(r=>rows.push([el.codigo,tipoName(el.tipo),el.nombre,r.src+' '+r.srcName,r.pto,f3(r.n),f3(r.e),f3(r.s,2),f3(r.off),f3(r.zDis),f3(r.z),r.dz==null?'':Math.round(r.dz),r.dH==null?'':Math.round(r.dH),ESTADOS[r.estado]]));});
+  download('CTO_control_general.csv',csv(rows),'text/csv;charset=utf-8');}
+
+/* ---------------- arranque ---------------- */
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+</script>
+</body>
+</html>
