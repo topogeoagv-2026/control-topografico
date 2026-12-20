@@ -146,7 +146,22 @@ function load(){
   return blank();
 }
 let S=load(),TAB='proyecto',curNiv=null,curLev=null,pendingET=null,etOrder='auto',ctrlEl='',MEMO={};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){alert('No se pudo guardar: el almacenamiento está lleno. Exporte un respaldo (pestaña Datos) y elimine levantamientos antiguos.');}hdr();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S,(k,v)=>k==='corredores'?undefined:v));}catch(e){alert('No se pudo guardar: el almacenamiento está lleno. Exporte un respaldo (pestaña Datos) y elimine levantamientos antiguos.');}hdr();}
+/* corredores: en IndexedDB (pueden pesar varios MB, más que el límite de localStorage) */
+const IDB={db:null,open(){return new Promise((res,rej)=>{const r=indexedDB.open('cto_db',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(IDB.db=r.result);r.onerror=()=>rej(r.error);});},
+  async get(k){const db=IDB.db||await IDB.open();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});},
+  async set(k,v){const db=IDB.db||await IDB.open();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});}};
+function saveCorr(){return IDB.set('corredores',S.corredores||[]).catch(e=>alert('No se pudieron guardar los corredores: '+e));}
+// exportaciones antiguas del plugin traían la cota de los puntos relativa a la rasante del eje: se convierte a absoluta
+function normCorr(list){let ch=false;(list||[]).forEach(c=>c.bl.forEach(b=>{if(b.zAbs)return;
+  const s0=b.sec.find(x=>x.zAbs||x.z0!=null);
+  if(s0&&!s0.zAbs&&s0.p.length){const pc=s0.p.reduce((a,p)=>Math.abs(p[0])<Math.abs(a[0])?p:a);
+    if(Math.abs(pc[1]-s0.z0)>2&&Math.abs(pc[1])<2)b.sec.forEach(x=>{if(x.z0!=null)x.p.forEach(p=>p[1]=Math.round((p[1]+x.z0)*1000)/1000);});}
+  b.zAbs=true;ch=true;}));return ch;}
+async function initCorr(){try{
+  if(S.corredores&&S.corredores.length){normCorr(S.corredores);await saveCorr();save();}
+  else{const v=await IDB.get('corredores');if(v&&v.length){S.corredores=v;if(normCorr(v))await saveCorr();if(TAB==='secciones'||TAB==='diseno')render();}}
+  hdr();}catch(e){console.warn(e);}}
 function hdr(){$('#hObra').textContent=S.proyecto.obra||'(sin obra definida)';const kb=Math.round((localStorage.getItem(KEY)||'').length/1024);$('#hSto').textContent=kb+' KB';}
 const elById=id=>S.elementos.find(e=>e.id===id);
 const elByCode=c=>S.elementos.find(e=>e.codigo.toUpperCase()===String(c).toUpperCase());
@@ -385,7 +400,7 @@ function importC3D(text,fname){
     const ex=S.estructuras.find(s=>s.nombre===st.nombre&&s.red===st.red);if(ex)Object.assign(ex,st);else S.estructuras.push({id:uid(),...st});ns++;});
   if(o.tuberias)S.tuberias=o.tuberias;
   if(o.cogo)S.cogo=o.cogo.map(c=>({p:c[0],n:c[1],e:c[2],z:c[3],d:c[4]||''}));
-  let nsec=0;if(Array.isArray(o.corredores)){S.corredores=o.corredores.filter(c=>c.bl&&c.bl.some(b=>b.sec&&b.sec.length));S.corredores.forEach(c=>c.bl.forEach(b=>nsec+=(b.sec||[]).length));SEC.ref='';}
+  let nsec=0;if(Array.isArray(o.corredores)){S.corredores=o.corredores.filter(c=>c.bl&&c.bl.some(b=>b.sec&&b.sec.length));normCorr(S.corredores);saveCorr();S.corredores.forEach(c=>c.bl.forEach(b=>nsec+=(b.sec||[]).length));SEC.ref='';}
   S.c3d={archivo:fname,dibujo:o.dibujo||'',fecha:o.fecha||'',importado:new Date().toLocaleString()};
   save();render();toast(`Importado: ${ne} ejes, ${ns} estructuras, ${(o.tuberias||[]).length} tuberías, ${(o.cogo||[]).length} puntos COGO`+(nsec?`, ${S.corredores.length} corredores (${nsec} secciones)`:''));
 }
@@ -411,7 +426,7 @@ function vDiseno(){
   <div class="card"><div class="row"><h2 class="sp">Estructuras (cajas / buzones)</h2>${S.estructuras.length?`<button class="btn" onclick="estrAElementos()">Crear elementos desde estructuras</button> <button class="btn dan sm" onclick="confirmar('¿Borrar todas las estructuras importadas?',()=>{S.estructuras=[];save();render();})">Borrar</button>`:''}</div>
     <div class="tw"><table class="t"><tr><th>Nombre</th><th>Red</th><th>Familia</th><th class="n">Norte</th><th class="n">Este</th><th class="n">Cota tapa</th><th class="n">Cota fondo</th><th class="n">Prof.</th></tr>${st||'<tr><td colspan="8" class="muted">Sin estructuras.</td></tr>'}</table></div></div>
   ${S.tuberias.length?`<div class="card"><h2>Tuberías</h2><div class="tw"><table class="t"><tr><th>Nombre</th><th>Red</th><th>Desde</th><th>Hasta</th><th class="n">Long. (m)</th><th class="n">Pend. (%)</th><th class="n">Ø int (m)</th><th class="n">Fondo ini.</th><th class="n">Fondo fin.</th></tr>${tb}</table></div></div>`:''}
-  ${(S.corredores||[]).length?`<div class="card"><div class="row"><h2 class="sp">Corredores</h2><button class="btn" onclick="go('secciones')">Ver secciones</button> <button class="btn dan sm" onclick="confirmar('¿Borrar los corredores importados?',()=>{S.corredores=[];save();render();})">Borrar</button></div>
+  ${(S.corredores||[]).length?`<div class="card"><div class="row"><h2 class="sp">Corredores</h2><button class="btn" onclick="go('secciones')">Ver secciones</button> <button class="btn dan sm" onclick="confirmar('¿Borrar los corredores importados?',()=>{S.corredores=[];saveCorr();render();})">Borrar</button></div>
     <div class="tw"><table class="t"><tr><th>Corredor</th><th>Eje / baseline</th><th>Perfil</th><th>Ensamblajes</th><th>Progresivas</th><th class="n">Secciones</th></tr>${S.corredores.map(c=>c.bl.map(b=>`<tr><td><b>${esc(c.nombre)}</b></td><td>${esc(b.eje||b.nombre)}</td><td>${esc(b.perfil)}</td><td>${esc([...new Set((b.regiones||[]).map(r=>r.ensamblaje))].join(', '))}</td><td>${b.sec.length?fmtProg(b.sec[0].s)+' – '+fmtProg(b.sec[b.sec.length-1].s):''}</td><td class="n">${b.sec.length}</td></tr>`).join('')).join('')}</table></div></div>`:''}
   ${S.cogo.length?`<div class="card"><h2>Puntos COGO importados</h2><p class="muted">${S.cogo.length} puntos. Se usan para cargar puntos de diseño a elementos cuya descripción empiece con el código del elemento (ej. <code>GRA-01.P3</code>).</p></div>`:''}`;
 }
@@ -491,7 +506,9 @@ function secSvg(b,sec){
   const P=sec.p;if(!P.length)return'';
   let x0=Math.min(...P.map(p=>p[0])),x1=Math.max(...P.map(p=>p[0]));const mg=Math.max(1,(x1-x0)*0.08);x0-=mg;x1+=mg;
   const T=(sec.t||[]).filter(q=>q[0]>=x0&&q[0]<=x1);
-  const zs=[...P.map(p=>p[1]),...T.map(q=>q[1])];if(sec.z0!=null)zs.push(sec.z0);if(SEC.med&&SEC.med.ok)zs.push(SEC.med.z);
+  // rango vertical según los puntos de diseño; terreno, rasante y punto medido sólo si están cerca (evita que un valor lejano aplaste el dibujo)
+  const pz=P.map(p=>p[1]),pmin=Math.min(...pz),pmax=Math.max(...pz),near=z=>z!=null&&isFinite(z)&&z>=pmin-5&&z<=pmax+5;
+  const zs=[...pz,...T.map(q=>q[1]).filter(near)];if(near(sec.z0))zs.push(sec.z0);if(SEC.med&&SEC.med.ok&&near(SEC.med.z))zs.push(SEC.med.z);
   let z0=Math.min(...zs),z1=Math.max(...zs);const zm=Math.max(0.15,(z1-z0)*0.15);z0-=zm;z1+=zm;
   const W=1000,ml=70,mr=16,mt=22,mb=40,sx=(W-ml-mr)/(x1-x0);let ex=SEC.exag,sz=sx*ex;let H=(z1-z0)*sz+mt+mb;
   if(H>720){sz=(720-mt-mb)/(z1-z0);ex=sz/sx;H=720;} if(H<240){const c=(z0+z1)/2,need=(240-mt-mb)/sz/2;z0=c-need;z1=c+need;H=240;}
@@ -949,7 +966,7 @@ function vDatos(){
   <div class="card"><h2>Zona de peligro</h2><button class="btn dan" onclick="confirmar('Se borrarán TODOS los datos de esta tablet. ¿Ya descargó un respaldo?',()=>{S=blank();save();render();})">Borrar todos los datos</button></div>`;
 }
 function backup(){const d=new Date().toISOString().slice(0,16).replace(/[-:T]/g,'');download(`CTO_respaldo_${d}.json`,JSON.stringify(S),'application/json');}
-function restore(t){try{const o=JSON.parse(t);if(!o.v||!o.elementos)throw 0;confirmar('Se reemplazarán los datos actuales por el respaldo. ¿Continuar?',()=>{localStorage.setItem(KEY,t);S=load();render();toast('Respaldo restaurado');});}catch(e){alert('Archivo de respaldo no válido.');}}
+function restore(t){try{const o=JSON.parse(t);if(!o.v||!o.elementos)throw 0;confirmar('Se reemplazarán los datos actuales por el respaldo. ¿Continuar?',()=>{localStorage.setItem(KEY,t);S=load();if(o.corredores!==undefined){normCorr(o.corredores);S.corredores=o.corredores;saveCorr();}save();render();toast('Respaldo restaurado');});}catch(e){alert('Archivo de respaldo no válido.');}}
 function expPNEZD(){let n=num(prompt('Número inicial de punto para Civil 3D:','10000'))||10000;const rows=[];
   S.levantamientos.forEach(l=>l.puntos.forEach(p=>{const el=p.elId&&elById(p.elId);rows.push([n++,f3(p.n),f3(p.e),f3(p.z),((el?el.codigo:p.c)||'SC')+'_'+p.p]);}));
   if(!rows.length){toast('No hay puntos de estación total');return;}download('CTO_puntos_PNEZD.csv',csv(rows,false),'text/csv');}
@@ -958,7 +975,7 @@ function expTodo(){const rows=[['Elemento','Tipo','Descripcion','Fuente','Punto'
   download('CTO_control_general.csv',csv(rows),'text/csv;charset=utf-8');}
 
 /* ---------------- arranque ---------------- */
-render();
+render();initCorr();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 </script>
